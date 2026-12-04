@@ -66,3 +66,32 @@ export function auditActionLabel(action: string): string {
 export function riskLevelLabel(riskLevel: string): string {
   return humanize(riskLevel)
 }
+
+// Role keys from shared/constants/roles.ts, as an academic would say them.
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Administrator',
+  editor_in_chief: 'Editor-in-Chief',
+  managing_editor: 'Managing Editor',
+  associate_editor: 'Associate Editor',
+  book_review_editor: 'Book Review Editor',
+  external_reviewer: 'External Reviewer',
+  author: 'Author',
+  copy_desk_editor: 'Copy Desk Editor',
+  desk_editor: 'Desk Editor'
+}
+
+export function roleLabel(role: string): string {
+  return ROLE_LABELS[role] ?? humanize(role)
+}
+
+// Reviewer recommendation values (server review submission schema).
+const RECOMMENDATION_LABELS: Record<string, string> = {
+  accept: 'Accept',
+  minor_revision: 'Minor revision',
+  major_revision: 'Major revision',
+  reject: 'Reject'
+}
+
+export function recommendationLabel(value: string): string {
+  return RECOMMENDATION_LABELS[value] ?? humanize(value)
+}

@@ -116,7 +116,7 @@ async function sendPing(templateId: string, targetUserId: string) {
                 >
                   <span class="truncate">{{ target.fullname }}</span>
                   <UBadge color="neutral" variant="subtle" size="xs" class="ml-auto">
-                    {{ target.role.replaceAll('_', ' ') }}
+                    {{ roleLabel(target.role) }}
                   </UBadge>
                 </UButton>
               </div>

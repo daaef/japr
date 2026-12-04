@@ -8,8 +8,7 @@ defineProps<{
   <UBadge
     color="neutral"
     variant="subtle"
-    class="capitalize"
   >
-    {{ role.replaceAll('_', ' ') }}
+    {{ roleLabel(role) }}
   </UBadge>
 </template>

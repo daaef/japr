@@ -41,7 +41,7 @@ const { data: rolesData } = await useFetch<{
 })
 
 const roleItems = computed(() => rolesData.value.roles.map(role => ({
-  label: role.name,
+  label: roleLabel(role.name),
   value: role.id
 })))
 
@@ -233,7 +233,7 @@ async function createUser() {
               color="neutral"
               variant="subtle"
             >
-              {{ assignment.roleName }}
+              {{ roleLabel(assignment.roleName) }}
             </UBadge>
           </div>
           <div class="mt-4 pt-3 border-t border-stone-100 flex gap-2">

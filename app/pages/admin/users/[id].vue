@@ -28,7 +28,7 @@ usePageHeading().value = data.value?.user?.fullname || 'User detail'
 const { data: rolesData } = await useFetch<{ roles: Array<{ id: string, name: string }> }>('/api/roles')
 
 const roleItems = computed(() => (rolesData.value?.roles ?? []).map(role => ({
-  label: role.name,
+  label: roleLabel(role.name),
   value: role.id
 })))
 

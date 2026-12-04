@@ -361,7 +361,7 @@ const showRevisionForm = computed(() =>
             <div class="flex flex-wrap items-center gap-3">
               <JournalStatusBadge :status="review.status" />
               <span v-if="review.recommendation" class="text-sm font-semibold text-toned">
-                {{ review.recommendation.replaceAll('_', ' ') }}
+                {{ recommendationLabel(review.recommendation) }}
               </span>
               <span v-if="review.rating" class="text-sm font-semibold text-toned">
                 Rating {{ review.rating }}/5
@@ -511,7 +511,7 @@ const showRevisionForm = computed(() =>
               <JournalStatusBadge :status="review.status" />
               <span class="text-sm font-semibold text-toned">{{ review.fullname }}</span>
               <span v-if="review.recommendation" class="text-sm font-semibold text-toned">
-                {{ review.recommendation.replaceAll('_', ' ') }}
+                {{ recommendationLabel(review.recommendation) }}
               </span>
             </div>
             <p class="mt-3 whitespace-pre-wrap text-sm text-muted">

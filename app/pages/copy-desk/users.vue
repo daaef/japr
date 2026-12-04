@@ -92,7 +92,7 @@ async function sendPing() {
 }
 
 function roleLabel(role: string) {
-  return role.replaceAll('_', ' ')
+  return roleLabel(role)
 }
 </script>
 

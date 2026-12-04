@@ -140,7 +140,7 @@ async function createRole() {
               :to="`/admin/roles/${role.id}`"
               class="hover:text-primary"
             >
-              {{ role.name }}
+              {{ roleLabel(role.name) }}
             </NuxtLink>
           </h3>
           <p class="text-xs text-muted mt-1 line-clamp-2">

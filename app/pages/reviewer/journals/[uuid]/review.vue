@@ -458,7 +458,7 @@ async function submitReview() {
               <div>
                 <p class="mb-0.5 text-xs text-muted">Recommendation</p>
                 <UBadge color="primary" variant="subtle">
-                  {{ (data.reviewer.recommendation || 'unknown').replaceAll('_', ' ') }}
+                  {{ data.reviewer.recommendation ? recommendationLabel(data.reviewer.recommendation) : 'Not given' }}
                 </UBadge>
               </div>
               <div>
@@ -587,7 +587,7 @@ async function submitReview() {
           <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span class="font-semibold text-highlighted">Peer review</span>
             <UBadge v-if="peerReview.recommendation" color="primary" variant="subtle">
-              {{ peerReview.recommendation.replaceAll('_', ' ') }}
+              {{ recommendationLabel(peerReview.recommendation) }}
             </UBadge>
           </div>
           <p v-if="peerReview.rating" class="mb-2 text-sm text-muted">

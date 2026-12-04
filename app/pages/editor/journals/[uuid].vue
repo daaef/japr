@@ -828,7 +828,7 @@ function declineManuscript() {
               v-if="reviewer.recommendation"
               class="mt-2 text-sm text-muted"
             >
-              Recommendation: {{ reviewer.recommendation.replaceAll('_', ' ') }}
+              Recommendation: {{ recommendationLabel(reviewer.recommendation) }}
             </p>
             <p class="mt-2 text-sm text-muted">
               Assigned: {{ reviewer.assignedAt ? new Date(reviewer.assignedAt).toLocaleDateString() : 'Not recorded' }}
@@ -870,7 +870,7 @@ function declineManuscript() {
                   class="text-sm text-muted"
                 >
                   Recommendation:
-                  <UBadge color="primary" variant="subtle">{{ review.recommendation.replaceAll('_', ' ') }}</UBadge>
+                  <UBadge color="primary" variant="subtle">{{ recommendationLabel(review.recommendation) }}</UBadge>
                 </p>
               </div>
               <JournalStatusBadge :status="review.status" />
