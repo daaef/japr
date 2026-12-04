@@ -43,7 +43,7 @@ export default defineEventHandler(async (event) => {
   return {
     // Strips co-reviewer identities/ratings — this reviewer sees their own assignment
     // but not who else is reviewing this manuscript or what they rated it.
-    journal: projectJournalForViewer(journal, 'reviewer'),
+    journal: projectJournalForViewer(journal, 'reviewer', session.user.id),
     reviewer: reviewerRecord,
     // rating is editor-only — a reviewer sees a peer's comment/recommendation, not their score.
     peerReviews: peerReviews.filter(review => review.userId !== session.user.id).map(review => ({

@@ -1,3 +1,4 @@
+import { getCurrentUserContext } from '#server/utils/session'
 import { getRouterParam } from 'h3'
 import { findJournalByParam } from '#server/utils/journal-resolve'
 import { isPubliclyVisibleJournal, projectJournalForViewer } from '#server/utils/journal-visibility'
@@ -25,5 +26,6 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
   }
 
-  return { journal: projectJournalForViewer(journal, viewerRole) }
+  const viewer = await getCurrentUserContext(event)
+  return { journal: projectJournalForViewer(journal, viewerRole, viewer.user?.id) }
 })

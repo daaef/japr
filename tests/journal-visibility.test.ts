@@ -99,3 +99,19 @@ test('public projection is an allow-list: no editor notes or decision comments (
     assert.equal(key in projected, false, key)
   }
 })
+
+test('reviewer sees only their own change requests and no editor decision', () => {
+  const journal = {
+    ...buildJournal(),
+    editorDecisionComment: 'secret',
+    changeRequests: [
+      { field: 'title', reviewer_id: 'me', status: 'pending' },
+      { field: 'abstract', reviewer_id: 'other', status: 'pending' }
+    ]
+  }
+  const projected = projectJournalForViewer(journal, 'reviewer', 'me') as Record<string, unknown>
+  assert.equal('editorDecisionComment' in projected, false)
+  assert.deepEqual(projected.changeRequests, [{ field: 'title', reviewer_id: 'me', status: 'pending' }])
+  const unknown = projectJournalForViewer(journal, 'reviewer') as Record<string, unknown>
+  assert.deepEqual(unknown.changeRequests, [])
+})

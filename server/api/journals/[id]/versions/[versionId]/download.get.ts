@@ -6,7 +6,7 @@ import { reviewers } from '#server/db/schema'
 import { getStoredFile } from '#server/utils/files'
 import { findJournalByParam } from '#server/utils/journal-resolve'
 import { getCurrentUserContext } from '#server/utils/session'
-import { PUBLIC_MANUSCRIPT_STATUSES } from '#shared/constants/manuscriptStatus'
+import { isPubliclyVisibleJournal } from '#server/utils/journal-visibility'
 import { hasEditorRole } from '#shared/constants/roles'
 
 function buildDownloadFilename(title: string, storageKey: string) {
@@ -53,7 +53,7 @@ export default defineEventHandler(async (event) => {
   const isEditor = hasEditorRole(context.roles)
   // Sign-off fix 5: the public may download only the published file itself, never the
   // earlier drafts behind it. Older versions stay with the owner, editors and reviewers.
-  const isApproved = PUBLIC_MANUSCRIPT_STATUSES.some(status => status === journal.approvalStatus)
+  const isApproved = isPubliclyVisibleJournal(journal)
     && version.journalUrl === journal.journalUrl
   let isAssignedReviewer = false
 

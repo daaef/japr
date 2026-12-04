@@ -25,20 +25,31 @@ function anonymizeReviewerList(reviewers: unknown): Array<{ id: string }> {
     : []
 }
 
+// Reviewer allow-list (sign-off fix 2): the author's fields minus the editor's decision.
+const REVIEWER_HIDDEN_FIELDS = ['editorDecisionComment', 'editorDecisionDate', 'approvedAt'] as const
+
 /**
- * Reviewer view = the author allow-list (sign-off fix 2), minus all rating data. No editor
- * notes, approvedBy/declinedBy, storage key, or other reviewers' ids in changeRequests.
+ * Reviewer view: no editor notes or decision, no ratings, no storage key, and only the
+ * reviewer's OWN change requests (with their reviewer_id kept, which review.vue matches on).
+ * Other reviewers' requests never reach them. Unknown viewer -> no change requests at all.
  */
-function sanitizeJournalForReviewer<T extends { reviewers?: unknown, reviewersRatings?: unknown, changeRequests?: unknown, journalUrl?: unknown }>(journal: T) {
+function sanitizeJournalForReviewer<T extends { reviewers?: unknown, reviewersRatings?: unknown, changeRequests?: unknown, journalUrl?: unknown }>(journal: T, viewerUserId?: string) {
+  const base = Object.fromEntries(
+    Object.entries(sanitizeJournalForAuthor(journal)).filter(([key]) => !(REVIEWER_HIDDEN_FIELDS as readonly string[]).includes(key))
+  )
+  const ownRequests = viewerUserId && Array.isArray(journal.changeRequests)
+    ? journal.changeRequests.filter(request =>
+        !!request && typeof request === 'object' && (request as Record<string, unknown>).reviewer_id === viewerUserId)
+    : []
   return {
-    ...sanitizeJournalForAuthor(journal),
+    ...(base as ReturnType<typeof sanitizeJournalForAuthor<T>>),
+    changeRequests: ownRequests,
     reviewers: anonymizeReviewerList(journal.reviewers),
     reviewersRatings: []
   }
 }
 
-// Single source of truth for the public exclusion list — the "no per-endpoint copy-pasted
-// column list" list lives here, in this one destructuring statement, not duplicated.
+// Columns the public projection must never carry (also the type constraint for callers).
 type PublicExcludedKey = 'reviewers' | 'reviewersRatings' | 'createdBy' | 'updatedBy' | 'approvedBy' | 'declinedBy' | 'searchVector' | 'journalUrl' | 'journalFormat'
 
 // Allow-list (sign-off fix 3): the published article's own metadata only. Editor notes,
@@ -72,7 +83,8 @@ function projectJournalForPublic<T extends Record<PublicExcludedKey, unknown>>(j
  */
 export function projectJournalForViewer<T extends Record<PublicExcludedKey, unknown>>(
   journal: T,
-  role: JournalViewerRole
+  role: JournalViewerRole,
+  viewerUserId?: string
 ) {
   switch (role) {
     case 'editor':
@@ -80,7 +92,7 @@ export function projectJournalForViewer<T extends Record<PublicExcludedKey, unkn
     case 'owner':
       return sanitizeJournalForAuthor(journal)
     case 'reviewer':
-      return sanitizeJournalForReviewer(journal)
+      return sanitizeJournalForReviewer(journal, viewerUserId)
     case 'public':
     default:
       return projectJournalForPublic(journal)

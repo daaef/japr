@@ -110,5 +110,5 @@ export default defineEventHandler(async (event) => {
 
   const viewerRole = await resolveJournalViewerRole(event, updatedJournal)
 
-  return { journal: projectJournalForViewer(updatedJournal, viewerRole) }
+  return { journal: projectJournalForViewer(updatedJournal, viewerRole, session.user.id) }
 })
