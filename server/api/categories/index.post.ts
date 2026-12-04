@@ -2,12 +2,12 @@ import { readValidatedBody } from 'h3'
 import { db } from '#server/db/client'
 import { categories } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
-import { requireAdmin } from '#server/utils/permissions'
+import { requirePermission } from '#server/utils/permissions'
 import { slugify } from '#server/utils/slug'
 import { categoryCreateSchema } from '#shared/validation/categories'
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'category', 'manage')
   const body = await readValidatedBody(event, payload => categoryCreateSchema.parse(payload))
 
   const inserted = await db.insert(categories).values({

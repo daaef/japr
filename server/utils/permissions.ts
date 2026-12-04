@@ -101,6 +101,20 @@ export async function requirePermission(
   return session
 }
 
+/** Allows the request if the user holds any one of the given `resource:action` permissions. */
+export async function requireAnyPermission(event: H3Event, permissionsNeeded: Array<[string, string]>) {
+  const session = await requireSession(event)
+  for (const [resource, action] of permissionsNeeded) {
+    if (await checkUserPermission(session.user.id, resource, action)) {
+      return session
+    }
+  }
+  throw createError({
+    statusCode: 403,
+    statusMessage: 'You do not have permission to perform this action.'
+  })
+}
+
 async function requireAnyRole(event: H3Event, allowedRoles: string[]) {
   const session = await requireSession(event)
   const roleNames = (await getUserRoles(session.user.id)).map(role => role.name)

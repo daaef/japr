@@ -2,10 +2,10 @@ import { eq } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { categories, journals, reviewers, roles, userRoles, users } from '#server/db/schema'
 import { buildAdminDashboardSummary } from '#server/utils/dashboardSummary'
-import { requireAdmin } from '#server/utils/permissions'
+import { requirePermission } from '#server/utils/permissions'
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'settings', 'manage')
 
   const [
     journalRows,

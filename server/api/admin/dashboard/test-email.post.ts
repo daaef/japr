@@ -1,9 +1,9 @@
 import { logAdminAction } from '#server/utils/adminAudit'
 import { sendEmail } from '#server/utils/email'
-import { requireAdmin } from '#server/utils/permissions'
+import { requirePermission } from '#server/utils/permissions'
 
 export default defineEventHandler(async (event) => {
-  const session = await requireAdmin(event)
+  const session = await requirePermission(event, 'settings', 'manage')
   const recipient = session.appUser.email
 
   await sendEmail({

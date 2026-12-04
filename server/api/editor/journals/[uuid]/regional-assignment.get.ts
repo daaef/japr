@@ -1,9 +1,9 @@
 import { db } from '#server/db/client'
-import { requireEditor } from '#server/utils/permissions'
+import { requirePermission } from '#server/utils/permissions'
 import { getJournalById } from '#server/utils/submissions'
 
 export default defineEventHandler(async (event) => {
-  await requireEditor(event)
+  await requirePermission(event, 'journal', 'read_queue')
   const uuid = getRouterParam(event, 'uuid')
 
   if (!uuid) {

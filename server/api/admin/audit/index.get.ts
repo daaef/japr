@@ -3,7 +3,7 @@ import { getValidatedQuery } from 'h3'
 import { z } from 'zod'
 import { db } from '#server/db/client'
 import { adminAuditLogs, users } from '#server/db/schema'
-import { requireAdmin } from '#server/utils/permissions'
+import { requirePermission } from '#server/utils/permissions'
 import { buildPageMeta, getPagination } from '#server/utils/pagination'
 import { paginationSchema } from '#shared/validation/common'
 
@@ -17,7 +17,7 @@ const auditQuerySchema = paginationSchema.extend({
 })
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'audit', 'read')
   const query = await getValidatedQuery(event, value => auditQuerySchema.parse(value))
   const { page, pageSize, offset } = getPagination(query)
 

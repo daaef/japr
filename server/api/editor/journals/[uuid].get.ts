@@ -1,10 +1,10 @@
 import { getRouterParam } from 'h3'
 import { getJournalDetails } from '#server/utils/submissions'
-import { requireEditor } from '#server/utils/permissions'
+import { requirePermission } from '#server/utils/permissions'
 import { getReviewConsensus, hasReviewQuorum } from '#server/utils/journalWorkflow'
 
 export default defineEventHandler(async (event) => {
-  await requireEditor(event)
+  await requirePermission(event, 'journal', 'read_queue')
   const uuid = getRouterParam(event, 'uuid')
 
   if (!uuid) {

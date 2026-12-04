@@ -2,12 +2,12 @@ import { readValidatedBody } from 'h3'
 import { db } from '#server/db/client'
 import { subSubCategories } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
-import { requireAdmin } from '#server/utils/permissions'
+import { requirePermission } from '#server/utils/permissions'
 import { slugify } from '#server/utils/slug'
 import { subSubCategoryCreateSchema } from '#shared/validation/categories'
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'category', 'manage')
   const id = getRouterParam(event, 'id')
   const body = await readValidatedBody(event, payload => subSubCategoryCreateSchema.parse(payload))
 

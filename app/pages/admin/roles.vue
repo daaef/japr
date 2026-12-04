@@ -3,7 +3,8 @@ import { extractApiErrorMessage } from '~/utils/extractApiErrorMessage'
 
 definePageMeta({
   middleware: ['auth', 'role'],
-  requiredPermissions: ['role:manage']
+  // Fixed rule: only an administrator manages roles and permissions (spec 4.2.1).
+  requiredRoles: ['admin']
 })
 
 usePageHeading().value = 'Manage Roles'

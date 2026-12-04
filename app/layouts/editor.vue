@@ -22,7 +22,8 @@ const showReadyForNotice = computed(() => can('journal:send_approval_notice') ||
 const canCopyEdit = computed(() => can('journal:copy_edit'))
 const canManageEditorialBoard = computed(() => can('editorial_board:manage'))
 const canManageUsers = computed(() => can('user:create') || can('user:update') || can('user:delete'))
-const canManageRoles = computed(() => can('role:manage'))
+// Fixed rule: role management stays with administrators (a permission could self-escalate).
+const canManageRoles = computed(() => (currentUser.value?.roles ?? []).includes('admin'))
 const canManageCategories = computed(() => can('category:manage'))
 const canManageRecords = computed(() => can('journal:manage'))
 const canViewAudit = computed(() => can('audit:read'))

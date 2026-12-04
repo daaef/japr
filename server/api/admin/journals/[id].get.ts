@@ -1,6 +1,6 @@
 import { getRouterParam } from 'h3'
 import { getJournalDetails } from '#server/utils/submissions'
-import { requireAdmin } from '#server/utils/permissions'
+import { requirePermission } from '#server/utils/permissions'
 import { getReviewConsensus, hasReviewQuorum } from '#server/utils/journalWorkflow'
 
 function omitKeys<T extends Record<string, unknown>>(obj: T, keys: (keyof T)[]): Partial<T> {
@@ -11,7 +11,7 @@ function omitKeys<T extends Record<string, unknown>>(obj: T, keys: (keyof T)[]):
 }
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'journal', 'manage')
 
   const id = getRouterParam(event, 'id')
 

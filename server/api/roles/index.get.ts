@@ -1,10 +1,11 @@
 import { eq } from 'drizzle-orm'
 import { db } from '#server/db/client'
-import { requireAdmin } from '#server/utils/permissions'
+import { requireAnyPermission } from '#server/utils/permissions'
 import { permissions, rolePermissions } from '#server/db/schema'
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  // Admins manage roles; anyone who manages users needs the list to assign them.
+  await requireAnyPermission(event, [['role', 'manage'], ['user', 'update']])
 
   const roleRows = await db.query.roles.findMany()
   const permissionRows = await db

@@ -3,7 +3,7 @@ import { getQuery } from 'h3'
 import { db } from '#server/db/client'
 import { adminAuditLogs, users } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
-import { requireAdmin } from '#server/utils/permissions'
+import { requirePermission } from '#server/utils/permissions'
 
 function escapeCsvField(value: string) {
   // Prefix values starting with =, +, -, or @ so spreadsheet apps (Excel, Sheets)
@@ -17,7 +17,7 @@ function escapeCsvField(value: string) {
 }
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'audit', 'read')
   const query = getQuery(event)
   const conditions = []
 

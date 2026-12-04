@@ -1,14 +1,14 @@
 import { desc, eq, gte } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { adminAuditLogs, users } from '#server/db/schema'
-import { requireAdmin } from '#server/utils/permissions'
+import { requirePermission } from '#server/utils/permissions'
 
 function dayKey(date: Date) {
   return date.toISOString().slice(0, 10)
 }
 
 export default defineEventHandler(async (event) => {
-  await requireAdmin(event)
+  await requirePermission(event, 'audit', 'read')
 
   const now = new Date()
   const windowStart = new Date(now)

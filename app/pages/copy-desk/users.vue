@@ -5,7 +5,7 @@ import { extractApiErrorMessage } from '~/utils/extractApiErrorMessage'
 definePageMeta({
   layout: 'editor',
   middleware: ['auth', 'role'],
-  requiredPermissions: ['user:create', 'user:update']
+  requiredPermissions: ['ping:send']
 })
 
 usePageHeading().value = 'Users'
