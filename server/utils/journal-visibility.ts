@@ -25,16 +25,15 @@ function anonymizeReviewerList(reviewers: unknown): Array<{ id: string }> {
     : []
 }
 
-/** Strips co-reviewer identities and the editor-only rating field from a reviewer's own view. */
-function sanitizeJournalForReviewer<T extends { reviewers?: unknown, reviewersRatings?: unknown, journalUrl?: unknown }>(journal: T) {
-  const { journalUrl, ...rest } = journal
+/**
+ * Reviewer view = the author allow-list (sign-off fix 2), minus all rating data. No editor
+ * notes, approvedBy/declinedBy, storage key, or other reviewers' ids in changeRequests.
+ */
+function sanitizeJournalForReviewer<T extends { reviewers?: unknown, reviewersRatings?: unknown, changeRequests?: unknown, journalUrl?: unknown }>(journal: T) {
   return {
-    ...rest,
+    ...sanitizeJournalForAuthor(journal),
     reviewers: anonymizeReviewerList(journal.reviewers),
-    reviewersRatings: [],
-    // The raw storage key never leaves the server for non-editors; downloads go through
-    // the authz'd /api/journals/[id]/download endpoint, which re-queries the row itself.
-    hasManuscriptFile: Boolean(journalUrl)
+    reviewersRatings: []
   }
 }
 

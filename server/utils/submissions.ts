@@ -92,11 +92,18 @@ export function sanitizeJournalForAuthor<T extends { reviewers?: unknown, change
 
 // Version rows carry the file's storage key and raw change requests; the author's
 // history list only needs these fields plus whether a file exists.
+const AUTHOR_VERSION_FIELDS = ['id', 'journalId', 'versionNumber', 'title', 'abstract', 'changesSummary', 'status', 'createdAt'] as const
+
 export function sanitizeVersionForAuthor<T extends { journalUrl?: unknown }>(version: T) {
   return {
-    ...pickFields(version, ['id', 'versionNumber', 'title', 'abstract', 'changesSummary', 'status', 'createdAt'] as const),
+    ...pickFields(version, AUTHOR_VERSION_FIELDS),
     hasFile: Boolean(version.journalUrl)
   }
+}
+
+/** Same as sanitizeVersionForAuthor plus the manuscript text, for the single-version and compare views. */
+export function sanitizeVersionWithContentForAuthor<T extends { journalUrl?: unknown, content?: unknown }>(version: T) {
+  return { ...sanitizeVersionForAuthor(version), content: version.content }
 }
 
 export async function getJournalById(id: string) {

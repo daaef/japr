@@ -2,6 +2,7 @@ import { getRouterParam } from 'h3'
 import { db } from '#server/db/client'
 import { requireSession } from '#server/utils/session'
 import { assertVersionAccess, seesVersionInternals } from '#server/services/versions'
+import { sanitizeVersionWithContentForAuthor } from '#server/utils/submissions'
 
 export default defineEventHandler(async (event) => {
   const session = await requireSession(event)
@@ -37,7 +38,6 @@ export default defineEventHandler(async (event) => {
   if (await seesVersionInternals(session.user.id)) {
     return { version }
   }
-  // Authors and reviewers: no storage key; downloads go through the authorised route.
-  const { journalUrl, ...visible } = version
-  return { version: { ...visible, hasFile: Boolean(journalUrl) } }
+  // Authors and reviewers: allow-listed fields only; downloads go through the authorised route.
+  return { version: sanitizeVersionWithContentForAuthor(version) }
 })

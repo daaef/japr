@@ -1,6 +1,7 @@
 import { getRouterParam, readValidatedBody } from 'h3'
 import { db } from '#server/db/client'
-import { assertVersionAccess, compareVersionTexts } from '#server/services/versions'
+import { assertVersionAccess, compareVersionTexts, seesVersionInternals } from '#server/services/versions'
+import { sanitizeVersionWithContentForAuthor } from '#server/utils/submissions'
 import { requireSession } from '#server/utils/session'
 import { versionCompareSchema } from '#shared/validation/versions'
 
@@ -32,9 +33,12 @@ export default defineEventHandler(async (event) => {
   const rightText = `${right.title}\n\n${right.abstract}\n\n${right.content}`
   const comparison = compareVersionTexts(leftText, rightText)
 
+  if (await seesVersionInternals(session.user.id)) {
+    return { left, right, comparison }
+  }
   return {
-    left,
-    right,
+    left: sanitizeVersionWithContentForAuthor(left),
+    right: sanitizeVersionWithContentForAuthor(right),
     comparison
   }
 })
