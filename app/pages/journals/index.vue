@@ -213,6 +213,7 @@ const categoryCount = computed(() => categoryData.value?.categories.length ?? 0)
           v-model:selected-countries="selectedCountries"
           :categories="categoryData.categories"
           :countries="flatCountries"
+          :regions="countriesData.regions"
           :facets="facetsData"
           :loading="facetsPending"
           @apply="applyFilters"

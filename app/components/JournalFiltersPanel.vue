@@ -24,6 +24,8 @@ interface FacetCounts {
 const props = defineProps<{
   categories: Category[]
   countries: string[]
+  /** Countries grouped by region; when given, the Country filter is shown by region. */
+  regions?: Array<{ name: string, countries: Array<{ name: string }> }>
   facets?: FacetCounts | null
   loading?: boolean
 }>()
@@ -72,11 +74,46 @@ const sortedLanguageOptions = computed(() => sortByCount(languageOptions, l => l
 const sortedLicenseOptions = computed(() => sortByCount(licenseOptions, l => l.label, props.facets?.licenses))
 const sortedCountries = computed(() => sortByCount(props.countries, c => c, props.facets?.countries))
 
+// Regional country filter (owners' meeting, spec 4.2.1): African regions first under
+// their own heading, kept apart from the rest of the world.
+const AFRICAN_REGIONS = ['West Africa', 'East Africa', 'Central Africa', 'Southern Africa', 'North Africa']
+const regionGroups = computed(() => {
+  const regions = (props.regions ?? []).map(region => ({
+    name: region.name,
+    countries: sortByCount(region.countries.map(country => country.name), c => c, props.facets?.countries)
+  }))
+  const byOrder = (a: { name: string }, b: { name: string }) =>
+    AFRICAN_REGIONS.indexOf(a.name) - AFRICAN_REGIONS.indexOf(b.name)
+  return [
+    { heading: 'Africa', regions: regions.filter(r => AFRICAN_REGIONS.includes(r.name)).sort(byOrder) },
+    { heading: 'Rest of the world', regions: regions.filter(r => !AFRICAN_REGIONS.includes(r.name)).sort((a, b) => a.name.localeCompare(b.name)) }
+  ].filter(group => group.regions.length)
+})
+const openRegions = ref<string[]>([])
+
+function regionCount(countries: string[]) {
+  return countries.reduce((sum, country) => sum + getCount(props.facets?.countries, country), 0)
+}
+function regionChecked(countries: string[]) {
+  return countries.length > 0 && countries.every(country => selectedCountries.value.includes(country))
+}
+function onRegionChange(countries: string[], event: Event) {
+  const checked = (event.target as HTMLInputElement).checked
+  selectedCountries.value = checked
+    ? [...new Set([...selectedCountries.value, ...countries])]
+    : selectedCountries.value.filter(country => !countries.includes(country))
+}
+function toggleRegionOpen(name: string) {
+  openRegions.value = openRegions.value.includes(name)
+    ? openRegions.value.filter(n => n !== name)
+    : [...openRegions.value, name]
+}
+
 const filterAccordionItems = [
   { label: 'Categories', value: 'categories', slot: 'categories' as const },
   { label: 'Languages', value: 'languages', slot: 'languages' as const },
   { label: 'Licenses', value: 'licenses', slot: 'licenses' as const },
-  { label: 'Country', value: 'countries', slot: 'countries' as const }
+  { label: 'Region and country', value: 'countries', slot: 'countries' as const }
 ]
 
 function toggleValue(list: string[], value: string, checked: boolean) {
@@ -266,7 +303,60 @@ function onCountryChange(country: string, event: Event) {
         </template>
 
         <template #countries>
-          <ul class="pt-2 ps-2 max-h-[200px] overflow-y-auto">
+          <div v-if="regionGroups.length" class="pt-2 ps-2 max-h-[320px] overflow-y-auto">
+            <div v-for="group in regionGroups" :key="group.heading" class="mb-3">
+              <p class="px-2.5 pb-1 text-xs font-semibold uppercase tracking-wide text-dimmed">
+                {{ group.heading }}
+              </p>
+              <ul>
+                <li v-for="region in group.regions" :key="region.name" class="px-2.5">
+                  <div class="flex items-center gap-x-3">
+                    <input
+                      :id="`region-${region.name}`"
+                      type="checkbox"
+                      class="h-4 w-4 rounded border-accented text-primary-600 focus:ring-primary-600 disabled:opacity-50"
+                      :checked="regionChecked(region.countries)"
+                      :disabled="isDisabled(regionCount(region.countries))"
+                      @change="onRegionChange(region.countries, $event)"
+                    >
+                    <label
+                      :for="`region-${region.name}`"
+                      class="text-sm leading-6"
+                      :class="isDisabled(regionCount(region.countries)) ? 'text-muted cursor-not-allowed' : 'text-default'"
+                    >{{ region.name }}{{ countLabel(regionCount(region.countries)) }}</label>
+                    <button
+                      type="button"
+                      class="ms-auto text-xs text-primary"
+                      :aria-expanded="openRegions.includes(region.name)"
+                      @click="toggleRegionOpen(region.name)"
+                    >
+                      {{ openRegions.includes(region.name) ? 'Hide countries' : 'Countries' }}
+                    </button>
+                  </div>
+                  <ul v-if="openRegions.includes(region.name)" class="ms-6 mt-1">
+                    <li v-for="country in region.countries" :key="country" class="flex items-center gap-x-3">
+                      <input
+                        :id="`country-${country}`"
+                        name="country[]"
+                        type="checkbox"
+                        class="h-4 w-4 rounded border-accented text-primary-600 focus:ring-primary-600 disabled:opacity-50"
+                        :value="country"
+                        :checked="selectedCountries.includes(country)"
+                        :disabled="isDisabled(getCount(props.facets?.countries, country))"
+                        @change="onCountryChange(country, $event)"
+                      >
+                      <label
+                        :for="`country-${country}`"
+                        class="text-sm leading-6"
+                        :class="isDisabled(getCount(props.facets?.countries, country)) ? 'text-muted cursor-not-allowed' : 'text-muted'"
+                      >{{ country }}{{ countLabel(getCount(props.facets?.countries, country)) }}</label>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <ul v-else class="pt-2 ps-2 max-h-[200px] overflow-y-auto">
             <li
               v-for="country in sortedCountries"
               :key="country"
