@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { adminAuditLogs, journals, roles, userRoles, users } from '#server/db/schema'
 import { getAuditRiskLevel } from '#server/utils/adminAuditCore'
@@ -190,14 +190,14 @@ async function finalizeByReviewerConsensus(journalId: string, outcome: 'accept' 
   // visibility that a manuscript they own was just auto-resolved.
   if (journal) {
     try {
-      const editorRoleRows = await db.select({ id: roles.id }).from(roles).where(inArray(roles.name, [...EDITOR_ROLES]))
+      const editorRoleRows = await db.select({ id: roles.id }).from(roles).where(and(inArray(roles.name, [...EDITOR_ROLES]), eq(roles.isActive, true)))
       const editorRoleIds = editorRoleRows.map(role => role.id)
 
       if (editorRoleIds.length > 0) {
         const editorUsers = await db.select({ id: users.id })
           .from(userRoles)
           .innerJoin(users, eq(userRoles.userId, users.id))
-          .where(inArray(userRoles.roleId, editorRoleIds))
+          .where(and(inArray(userRoles.roleId, editorRoleIds), eq(users.isActive, true)))
 
         await createNotifications(editorUsers.map(editor => ({
           userId: editor.id,

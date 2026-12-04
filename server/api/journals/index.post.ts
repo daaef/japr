@@ -14,7 +14,7 @@ import { notifyAssignersOfReviewStart } from '#server/utils/editorNotifications'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
 import { EDITOR_ROLES } from '#shared/constants/roles'
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 
 export default defineEventHandler(async (event) => {
   const session = await requireSession(event)
@@ -160,7 +160,7 @@ export default defineEventHandler(async (event) => {
     const editorRoleNames = [...EDITOR_ROLES]
     const editorRoles = await db.select({ id: roles.id })
       .from(roles)
-      .where(inArray(roles.name, editorRoleNames))
+      .where(and(inArray(roles.name, editorRoleNames), eq(roles.isActive, true)))
 
     const editorRoleIds = editorRoles.map(r => r.id)
 
@@ -173,7 +173,7 @@ export default defineEventHandler(async (event) => {
       })
       .from(userRoles)
       .innerJoin(users, eq(userRoles.userId, users.id))
-      .where(inArray(userRoles.roleId, editorRoleIds))
+      .where(and(inArray(userRoles.roleId, editorRoleIds), eq(users.isActive, true)))
 
       await createNotifications(editorUsers.map(editor => ({
         userId: editor.id,

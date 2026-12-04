@@ -62,7 +62,7 @@ export default defineEventHandler(async (event) => {
     .select({ roleName: roles.name })
     .from(userRoles)
     .innerJoin(roles, eq(userRoles.roleId, roles.id))
-    .where(eq(userRoles.userId, body.targetUserId))
+    .where(and(eq(userRoles.userId, body.targetUserId), eq(roles.isActive, true)))
 
   const targetRoleNames = targetRoleRows.map(row => row.roleName)
   const hasMatchingRole = template.targetRoles.some(role => targetRoleNames.includes(role))

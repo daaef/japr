@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { reviewers, roles, userRoles, users } from '#server/db/schema'
 import { requirePermission } from '#server/utils/permissions'
@@ -37,7 +37,7 @@ export default defineEventHandler(async (event) => {
   const matchingRoles = await db
     .select({ id: roles.id, name: roles.name })
     .from(roles)
-    .where(inArray(roles.name, allTargetRoles))
+    .where(and(inArray(roles.name, allTargetRoles), eq(roles.isActive, true)))
 
   const roleIdsByName = new Map(matchingRoles.map(r => [r.name, r.id]))
 
@@ -57,7 +57,7 @@ export default defineEventHandler(async (event) => {
     .from(userRoles)
     .innerJoin(users, eq(userRoles.userId, users.id))
     .innerJoin(roles, eq(userRoles.roleId, roles.id))
-    .where(inArray(userRoles.roleId, matchingRoleIds))
+    .where(and(inArray(userRoles.roleId, matchingRoleIds), eq(roles.isActive, true)))
 
   // For reviewer-targeted templates, narrow to reviewers assigned to THIS manuscript.
   const reviewerRoles = new Set(['associate_editor', 'book_review_editor', 'external_reviewer'])

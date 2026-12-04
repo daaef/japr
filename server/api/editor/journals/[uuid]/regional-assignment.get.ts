@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const reviewerRoles = await db.query.roles.findMany({
-    where: (table, { inArray }) => inArray(table.name, ['associate_editor', 'book_review_editor', 'external_reviewer'])
+    where: (table, { and, eq, inArray }) => and(inArray(table.name, ['associate_editor', 'book_review_editor', 'external_reviewer']), eq(table.isActive, true))
   })
 
   const reviewerRoleIds = reviewerRoles.map(role => role.id)
@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
   })
 
   const reviewerUsers = await db.query.users.findMany({
-    where: (table, { inArray }) => inArray(table.id, roleAssignments.map(assignment => assignment.userId))
+    where: (table, { and, eq, inArray }) => and(inArray(table.id, roleAssignments.map(assignment => assignment.userId)), eq(table.isActive, true))
   })
 
   const suggestions = reviewerUsers

@@ -1,4 +1,4 @@
-import { eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { roles, userRoles, users } from '#server/db/schema'
 import { sendAllReviewsCompleteEmail, sendChangeResolvedEmail, sendEmail, sendReviewResponseEmail, sendRevisionUploadedEmail } from '#server/utils/email'
@@ -33,7 +33,7 @@ export async function notifyEditorsOfReviewResponse(
     return
   }
 
-  const editorRoles = await db.select({ id: roles.id }).from(roles).where(inArray(roles.name, EDITOR_ROLE_NAMES))
+  const editorRoles = await db.select({ id: roles.id }).from(roles).where(and(inArray(roles.name, EDITOR_ROLE_NAMES), eq(roles.isActive, true)))
   const editorRoleIds = editorRoles.map(role => role.id)
 
   if (!editorRoleIds.length) {
@@ -44,7 +44,7 @@ export async function notifyEditorsOfReviewResponse(
     .select({ id: users.id, email: users.email, fullname: users.fullname })
     .from(userRoles)
     .innerJoin(users, eq(userRoles.userId, users.id))
-    .where(inArray(userRoles.roleId, editorRoleIds))
+    .where(and(inArray(userRoles.roleId, editorRoleIds), eq(users.isActive, true)))
 
   await createNotifications(editorUsers.map(editor => ({
     userId: editor.id,
@@ -117,12 +117,12 @@ export async function notifyEditorsAllReviewsComplete(journalId: string) {
     return
   }
 
-  const editorRoles = await db.select({ id: roles.id }).from(roles).where(inArray(roles.name, EDITOR_ROLE_NAMES))
+  const editorRoles = await db.select({ id: roles.id }).from(roles).where(and(inArray(roles.name, EDITOR_ROLE_NAMES), eq(roles.isActive, true)))
   const editorUsers = await db
     .select({ id: users.id, email: users.email, fullname: users.fullname })
     .from(userRoles)
     .innerJoin(users, eq(userRoles.userId, users.id))
-    .where(inArray(userRoles.roleId, editorRoles.map(role => role.id)))
+    .where(and(inArray(userRoles.roleId, editorRoles.map(role => role.id)), eq(users.isActive, true)))
 
   await createNotifications(editorUsers.map(editor => ({
     userId: editor.id,
@@ -152,12 +152,12 @@ export async function notifyEditorsReviewExtensionRequested(journalId: string, r
     return
   }
 
-  const editorRoles = await db.select({ id: roles.id }).from(roles).where(inArray(roles.name, EDITOR_ROLE_NAMES))
+  const editorRoles = await db.select({ id: roles.id }).from(roles).where(and(inArray(roles.name, EDITOR_ROLE_NAMES), eq(roles.isActive, true)))
   const editorUsers = await db
     .select({ id: users.id, email: users.email, fullname: users.fullname })
     .from(userRoles)
     .innerJoin(users, eq(userRoles.userId, users.id))
-    .where(inArray(userRoles.roleId, editorRoles.map(role => role.id)))
+    .where(and(inArray(userRoles.roleId, editorRoles.map(role => role.id)), eq(users.isActive, true)))
 
   await createNotifications(editorUsers.map(editor => ({
     userId: editor.id,
@@ -197,12 +197,12 @@ export async function notifyEditorsRevisionUploaded(journalId: string) {
     return
   }
 
-  const editorRoles = await db.select({ id: roles.id }).from(roles).where(inArray(roles.name, EDITOR_ROLE_NAMES))
+  const editorRoles = await db.select({ id: roles.id }).from(roles).where(and(inArray(roles.name, EDITOR_ROLE_NAMES), eq(roles.isActive, true)))
   const editorUsers = await db
     .select({ id: users.id, email: users.email, fullname: users.fullname })
     .from(userRoles)
     .innerJoin(users, eq(userRoles.userId, users.id))
-    .where(inArray(userRoles.roleId, editorRoles.map(role => role.id)))
+    .where(and(inArray(userRoles.roleId, editorRoles.map(role => role.id)), eq(users.isActive, true)))
 
   // Every sibling notifyEditors* helper here also raises an in-app notification —
   // this one previously sent email only, so editors relying on the in-app feed never
@@ -234,12 +234,12 @@ export async function notifyEditorsChangesResolved(journalId: string) {
     return
   }
 
-  const editorRoles = await db.select({ id: roles.id }).from(roles).where(inArray(roles.name, EDITOR_ROLE_NAMES))
+  const editorRoles = await db.select({ id: roles.id }).from(roles).where(and(inArray(roles.name, EDITOR_ROLE_NAMES), eq(roles.isActive, true)))
   const editorUsers = await db
     .select({ id: users.id, email: users.email, fullname: users.fullname })
     .from(userRoles)
     .innerJoin(users, eq(userRoles.userId, users.id))
-    .where(inArray(userRoles.roleId, editorRoles.map(role => role.id)))
+    .where(and(inArray(userRoles.roleId, editorRoles.map(role => role.id)), eq(users.isActive, true)))
 
   await createNotifications(editorUsers.map(editor => ({
     userId: editor.id,
@@ -276,12 +276,12 @@ export async function notifyEditorsOfReviewerSuggestions(journalId: string, revi
     return
   }
 
-  const editorRoles = await db.select({ id: roles.id }).from(roles).where(inArray(roles.name, EDITOR_ROLE_NAMES))
+  const editorRoles = await db.select({ id: roles.id }).from(roles).where(and(inArray(roles.name, EDITOR_ROLE_NAMES), eq(roles.isActive, true)))
   const editorUsers = await db
     .select({ id: users.id })
     .from(userRoles)
     .innerJoin(users, eq(userRoles.userId, users.id))
-    .where(inArray(userRoles.roleId, editorRoles.map(role => role.id)))
+    .where(and(inArray(userRoles.roleId, editorRoles.map(role => role.id)), eq(users.isActive, true)))
 
   await createNotifications(editorUsers.map(editor => ({
     userId: editor.id,

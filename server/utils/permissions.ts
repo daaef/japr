@@ -186,5 +186,6 @@ export async function getUsersWithPermission(resource: string, action: string) {
     })
     .from(userRoles)
     .innerJoin(users, eq(userRoles.userId, users.id))
-    .where(inArray(userRoles.roleId, roleIds))
+    .innerJoin(roles, eq(userRoles.roleId, roles.id))
+    .where(and(inArray(userRoles.roleId, roleIds), eq(users.isActive, true), eq(roles.isActive, true)))
 }

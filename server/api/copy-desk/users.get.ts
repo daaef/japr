@@ -18,6 +18,7 @@ export default defineEventHandler(async (event) => {
     })
     .from(userRoles)
     .innerJoin(roles, eq(userRoles.roleId, roles.id))
+    .where(eq(roles.isActive, true))
 
   const rolesByUser = new Map<string, string[]>()
   for (const assignment of roleAssignments) {
