@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { versionStatusLabel } from '~/utils/displayLabels'
 import { $fetch as fetch } from 'ofetch'
-import { ADMIN_ROLES } from '#shared/constants/roles'
 import { getInitials } from '~/utils/initials'
 import { extractApiErrorMessage } from '~/utils/extractApiErrorMessage'
 
 definePageMeta({
   middleware: ['auth', 'role'],
-  requiredRoles: ADMIN_ROLES
+  requiredPermissions: ['journal:manage']
 })
 
 const route = useRoute()

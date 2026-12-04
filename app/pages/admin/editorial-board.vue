@@ -5,7 +5,7 @@ definePageMeta({
   middleware: ['auth', 'role'],
   // admin, or copy_desk_editor as admin-backup duty (the stakeholder's "desk editor can
   // do this too") — not ADMIN_ROLES, since this one page is intentionally broader.
-  requiredRoles: ['admin', 'copy_desk_editor']
+  requiredPermissions: ['editorial_board:manage']
 })
 
 usePageHeading().value = 'Editorial Board'

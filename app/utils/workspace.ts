@@ -1,15 +1,10 @@
-export type RoleLayout = 'admin' | 'editor' | 'copy-desk' | 'reviewer' | 'author' | 'public'
+export type RoleLayout = 'editor' | 'reviewer' | 'author' | 'public'
 
+// One staff dashboard (spec 4.2.1, sign-off fix 15): every staff role uses the 'editor'
+// layout, whose menu shows only what that person's permissions allow.
 export function resolveRoleLayout(roles: string[]): RoleLayout {
-  if (roles.includes('admin')) {
-    return 'admin'
-  }
-
-  if (roles.includes('copy_desk_editor')) {
-    return 'copy-desk'
-  }
-
-  if (roles.includes('editor_in_chief') || roles.includes('managing_editor')) {
+  if (roles.includes('admin') || roles.includes('copy_desk_editor')
+    || roles.includes('editor_in_chief') || roles.includes('managing_editor')) {
     return 'editor'
   }
 
@@ -29,11 +24,8 @@ export function resolveWorkspacePath(roles: string[], options?: { hasInterests?:
     return '/admin'
   }
 
-  if (roles.includes('copy_desk_editor')) {
-    return '/copy-desk'
-  }
-
-  if (roles.includes('editor_in_chief') || roles.includes('managing_editor')) {
+  // The copy desk works like a managing editor, so it starts on the manuscript dashboard.
+  if (roles.includes('copy_desk_editor') || roles.includes('editor_in_chief') || roles.includes('managing_editor')) {
     return '/editor'
   }
 

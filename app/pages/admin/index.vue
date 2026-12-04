@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { MANUSCRIPT_STATUS_LABELS, MANUSCRIPT_STATUSES, type ManuscriptStatus } from '#shared/constants/manuscriptStatus'
-import { ADMIN_ROLES } from '#shared/constants/roles'
 import type { AdminDashboardSummary } from '#shared/types/dashboard'
 import { extractApiErrorMessage } from '~/utils/extractApiErrorMessage'
 
 definePageMeta({
   middleware: ['auth', 'role'],
-  requiredRoles: ADMIN_ROLES
+  requiredPermissions: ['settings:manage']
 })
 
 usePageHeading().value = 'Dashboard'

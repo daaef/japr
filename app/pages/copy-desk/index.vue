@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { COPY_DESK_ROLES } from '#shared/constants/roles'
 import { extractApiErrorMessage } from '~/utils/extractApiErrorMessage'
 
 definePageMeta({
-  layout: 'copy-desk',
+  layout: 'editor',
   middleware: ['auth', 'role'],
-  requiredRoles: COPY_DESK_ROLES
+  requiredPermissions: ['journal:copy_edit']
 })
 
 usePageHeading().value = 'Copy Desk Queue'

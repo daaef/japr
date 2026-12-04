@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { COPY_DESK_ROLES } from '#shared/constants/roles'
 
 definePageMeta({
-  layout: 'copy-desk',
+  layout: 'editor',
   middleware: ['auth', 'role'],
-  requiredRoles: COPY_DESK_ROLES
+  requiredPermissions: ['journal:read_queue']
 })
 
 usePageHeading().value = 'Account Settings'

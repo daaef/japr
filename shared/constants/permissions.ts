@@ -43,7 +43,14 @@ export const permissionDefinitions: PermissionDefinition[] = [
   { name: 'read-notifications', resource: 'notification', action: 'read', scope: 'own', description: 'Read notifications.' },
   { name: 'read-categories', resource: 'category', action: 'read', scope: 'public', description: 'Read category tree.' },
   { name: 'send-ping', resource: 'ping', action: 'send', scope: 'any', description: 'Send preset nudge messages to other users.' },
-  { name: 'manage-editorial-board', resource: 'editorial_board', action: 'manage', scope: 'any', description: 'Manage the public editorial board listing.' }
+  { name: 'manage-editorial-board', resource: 'editorial_board', action: 'manage', scope: 'any', description: 'Manage the public editorial board listing.' },
+  // Staff dashboard (sign-off fix 15): every staff page and menu item is gated by one of these.
+  { name: 'view-manuscript-queues', resource: 'journal', action: 'read_queue', scope: 'any', description: 'See the editorial manuscript queues.' },
+  { name: 'manage-roles', resource: 'role', action: 'manage', scope: 'any', description: 'Manage roles and their permissions.' },
+  { name: 'manage-categories', resource: 'category', action: 'manage', scope: 'any', description: 'Manage subject categories.' },
+  { name: 'view-audit-log', resource: 'audit', action: 'read', scope: 'any', description: 'View the activity log.' },
+  { name: 'manage-site-settings', resource: 'settings', action: 'manage', scope: 'any', description: 'Manage site settings.' },
+  { name: 'manage-manuscript-records', resource: 'journal', action: 'manage', scope: 'any', description: 'Manage all manuscript records.' }
 ]
 
 export const systemRoles: SystemRoleDefinition[] = [
@@ -58,6 +65,7 @@ export const systemRoles: SystemRoleDefinition[] = [
     description: 'Strategic editorial oversight',
     isSystem: true,
     permissions: [
+      'view-manuscript-queues',
       'final-approve-manuscript',
       'final-reject-manuscript',
       'publish-manuscript',
@@ -71,6 +79,7 @@ export const systemRoles: SystemRoleDefinition[] = [
     description: 'Operational management',
     isSystem: true,
     permissions: [
+      'view-manuscript-queues',
       'assign-reviewers',
       'send-approval-notice',
       'send-decline-notice',
@@ -135,6 +144,7 @@ export const systemRoles: SystemRoleDefinition[] = [
     description: 'Deputy editor — full editorial workflow plus copy desk production',
     isSystem: true,
     permissions: [
+      'view-manuscript-queues',
       // From EIC
       'final-approve-manuscript',
       'final-reject-manuscript',

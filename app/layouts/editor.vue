@@ -12,25 +12,31 @@ const displayName = computed(() => {
   return name.split(/\s+/)[0] ?? ''
 })
 
-const showReadyForNotice = computed(() => {
-  const roles = currentUser.value?.roles ?? []
-  return roles.includes('managing_editor') || roles.includes('editor_in_chief')
-})
-
-// Admin backup duty (the stakeholder's "desk editor can do this too") — driven by
-// permission, not role name, so it stays correct if the role's permissions change.
+// One staff dashboard (spec 4.2.1, sign-off fix 15): every menu item below is shown by
+// permission, never by role name, so the Roles screen decides what each person sees.
 const permissions = computed(() => currentUser.value?.permissions ?? [])
-const canManageEditorialBoard = computed(() =>
-  permissions.value.includes('editorial_board:manage')
+const can = (permission: string) => permissions.value.includes(permission)
+
+const canSeeQueues = computed(() => can('journal:read_queue'))
+const showReadyForNotice = computed(() => can('journal:send_approval_notice') || can('journal:approve'))
+const canCopyEdit = computed(() => can('journal:copy_edit'))
+const canManageEditorialBoard = computed(() => can('editorial_board:manage'))
+const canManageUsers = computed(() => can('user:create') || can('user:update') || can('user:delete'))
+const canManageRoles = computed(() => can('role:manage'))
+const canManageCategories = computed(() => can('category:manage'))
+const canManageRecords = computed(() => can('journal:manage'))
+const canViewAudit = computed(() => can('audit:read'))
+const canManageSettings = computed(() => can('settings:manage'))
+const showPeopleSection = computed(() => canManageEditorialBoard.value || canManageUsers.value || canManageRoles.value)
+const showSiteSection = computed(() =>
+  canManageCategories.value || canManageRecords.value || canViewAudit.value || canManageSettings.value
 )
-const canManageUsers = computed(() =>
-  permissions.value.includes('user:create')
-    || permissions.value.includes('user:edit')
-    || permissions.value.includes('user:delete')
-)
-const showAdminBackupLinks = computed(() =>
-  canManageEditorialBoard.value || canManageUsers.value
-)
+
+// Permissions also refresh when the person comes back to this tab, so a change made in
+// the Roles screen shows up without signing out (the page guard refreshes on navigation).
+const refreshOnFocus = () => { void refresh() }
+onMounted(() => window.addEventListener('focus', refreshOnFocus))
+onBeforeUnmount(() => window.removeEventListener('focus', refreshOnFocus))
 
 const defaultEditorSummary = (): EditorDashboardSummary => ({
   deskReview: 0,
@@ -142,7 +148,7 @@ const notificationsGroup = useSidebarGroup(['/editor/notifications'])
 
       <nav class="flex-1 overflow-y-auto px-4 pb-6">
         <ul class="flex flex-col gap-3">
-          <li>
+          <li v-if="canSeeQueues">
             <NuxtLink
               to="/editor"
               class="flex items-center gap-2 rounded-lg px-4 py-2 capitalize transition-colors"
@@ -156,7 +162,7 @@ const notificationsGroup = useSidebarGroup(['/editor/notifications'])
             </NuxtLink>
           </li>
 
-            <li>
+            <li v-if="canSeeQueues">
               <button
                 type="button"
                 class="flex w-full items-center gap-2 rounded-lg px-4 py-2 text-start capitalize transition-colors"
@@ -314,7 +320,7 @@ const notificationsGroup = useSidebarGroup(['/editor/notifications'])
                     </span>
                   </NuxtLink>
                 </li>
-                <li>
+                <li v-if="canCopyEdit">
                   <NuxtLink
                     to="/copy-desk"
                     class="flex items-center justify-between gap-2 text-sm"
@@ -332,34 +338,90 @@ const notificationsGroup = useSidebarGroup(['/editor/notifications'])
               </ul>
             </li>
 
-          <li
-            v-if="showAdminBackupLinks"
-            class="border-t border-white/10 pt-5"
-          >
-            <NuxtLink
-              to="/admin/editorial-board"
-              class="flex items-center gap-2 rounded-lg px-4 py-2 capitalize transition-colors"
-              :class="dashboardLinkClassDark('/admin/editorial-board')"
-            >
-              <UIcon
-                name="i-lucide-users"
-                class="text-xl"
-              />
-              <span>Editorial Board</span>
-            </NuxtLink>
+          <li v-if="showPeopleSection" class="border-t border-white/10 pt-5">
+            <span class="block px-4 text-xs font-semibold uppercase tracking-wide text-marigold-300">People</span>
           </li>
-
-          <li v-if="showAdminBackupLinks">
+          <li v-if="canManageUsers">
             <NuxtLink
               to="/admin/users"
-              class="flex items-center gap-2 rounded-lg px-4 py-2 capitalize transition-colors"
+              class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
               :class="dashboardLinkClassDark('/admin/users')"
             >
-              <UIcon
-                name="i-lucide-user-plus"
-                class="text-xl"
-              />
+              <UIcon name="i-lucide-user-plus" class="text-xl" />
               <span>Users</span>
+            </NuxtLink>
+          </li>
+          <li v-if="canManageEditorialBoard">
+            <NuxtLink
+              to="/admin/editorial-board"
+              class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
+              :class="dashboardLinkClassDark('/admin/editorial-board')"
+            >
+              <UIcon name="i-lucide-users" class="text-xl" />
+              <span>Editorial board</span>
+            </NuxtLink>
+          </li>
+          <li v-if="canManageRoles">
+            <NuxtLink
+              to="/admin/roles"
+              class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
+              :class="dashboardLinkClassDark('/admin/roles')"
+            >
+              <UIcon name="i-lucide-shield-check" class="text-xl" />
+              <span>Roles and permissions</span>
+            </NuxtLink>
+          </li>
+          <li v-if="showSiteSection" class="border-t border-white/10 pt-5">
+            <span class="block px-4 text-xs font-semibold uppercase tracking-wide text-marigold-300">Site</span>
+          </li>
+          <li v-if="canManageSettings">
+            <NuxtLink
+              to="/admin"
+              class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
+              :class="dashboardLinkClassDark('/admin')"
+            >
+              <UIcon name="i-lucide-layout-grid" class="text-xl" />
+              <span>Site overview</span>
+            </NuxtLink>
+          </li>
+          <li v-if="canManageRecords">
+            <NuxtLink
+              to="/admin/journals"
+              class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
+              :class="dashboardLinkClassDark('/admin/journals')"
+            >
+              <UIcon name="i-lucide-library" class="text-xl" />
+              <span>All manuscripts</span>
+            </NuxtLink>
+          </li>
+          <li v-if="canManageCategories">
+            <NuxtLink
+              to="/admin/categories"
+              class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
+              :class="dashboardLinkClassDark('/admin/categories')"
+            >
+              <UIcon name="i-lucide-graduation-cap" class="text-xl" />
+              <span>Subject categories</span>
+            </NuxtLink>
+          </li>
+          <li v-if="canViewAudit">
+            <NuxtLink
+              to="/admin/audit/dashboard"
+              class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
+              :class="dashboardLinkClassDark('/admin/audit/dashboard')"
+            >
+              <UIcon name="i-lucide-clipboard-list" class="text-xl" />
+              <span>Activity log</span>
+            </NuxtLink>
+          </li>
+          <li v-if="canManageSettings">
+            <NuxtLink
+              to="/admin/settings"
+              class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
+              :class="dashboardLinkClassDark('/admin/settings')"
+            >
+              <UIcon name="i-lucide-settings-2" class="text-xl" />
+              <span>Site settings</span>
             </NuxtLink>
           </li>
 
@@ -441,7 +503,7 @@ const notificationsGroup = useSidebarGroup(['/editor/notifications'])
           />
           <div v-if="pageHeading" class="hidden sm:block">
             <p class="text-[11px] font-bold uppercase tracking-wide text-dimmed">
-              Editor Workspace
+              Editorial Workspace
             </p>
             <h1 class="font-serif text-lg font-semibold text-highlighted">
               {{ pageHeading }}

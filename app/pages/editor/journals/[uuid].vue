@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { REVIEWER_STATUS } from '#shared/constants/reviewerStatus'
-import { EDITOR_ROLES } from '#shared/constants/roles'
 import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
 import type { ManuscriptStatus } from '#shared/constants/manuscriptStatus'
 
@@ -30,7 +29,7 @@ const ASSIGN_REVIEWERS_ALLOWED_STATUSES: ManuscriptStatus[] = [
 
 definePageMeta({
   middleware: ['auth', 'role'],
-  requiredRoles: EDITOR_ROLES
+  requiredPermissions: ['journal:read_queue']
 })
 
 const route = useRoute()

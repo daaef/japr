@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { auditActionLabel, auditResourceLabel, riskLevelLabel } from '~/utils/displayLabels'
-import { ADMIN_ROLES } from '#shared/constants/roles'
 
 definePageMeta({
   middleware: ['auth', 'role'],
-  requiredRoles: ADMIN_ROLES
+  requiredPermissions: ['audit:read']
 })
 
 usePageHeading().value = 'Audit Entry Detail'

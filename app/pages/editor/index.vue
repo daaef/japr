@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { EDITOR_ROLES } from '#shared/constants/roles'
 import type { EditorDashboardSummary } from '#shared/types/dashboard'
 
 definePageMeta({
   middleware: ['auth', 'role', 'copy-desk-redirect'],
-  requiredRoles: EDITOR_ROLES
+  requiredPermissions: ['journal:read_queue']
 })
 
 usePageHeading().value = 'Dashboard'

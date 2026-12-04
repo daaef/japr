@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { EDITOR_ROLES } from '#shared/constants/roles'
 
 definePageMeta({
   middleware: ['auth', 'role'],
-  requiredRoles: EDITOR_ROLES
+  requiredPermissions: ['journal:read_queue']
 })
 
 usePageHeading().value = 'Account Settings'
