@@ -22,6 +22,18 @@ const bodySchema = z.object({
   journalFormat: z.string().trim().optional().nullable()
 })
 
+function resolveOpenChangeRequests(requests: unknown) {
+  if (!Array.isArray(requests)) return requests as never
+  const resolvedAt = new Date().toISOString()
+  return requests.map((request) => {
+    if (!request || typeof request !== 'object') return request
+    const entry = request as Record<string, unknown>
+    return (entry.status ?? 'pending') === 'pending'
+      ? { ...entry, status: 'resolved', resolved_at: resolvedAt, resolved_by: 'revision' }
+      : entry
+  })
+}
+
 export default defineEventHandler(async (event) => {
   const session = await requireAuthor(event)
   const id = getRouterParam(event, 'id')
@@ -63,7 +75,12 @@ export default defineEventHandler(async (event) => {
     await tx
       .update(journals)
       .set({
-        approvalStatus: MANUSCRIPT_STATUS.PENDING,
+        // Sign-off fix 6 (D1): a revision goes straight back to the editors' active queue
+        // (in-progress, same as a new submission) so they can assign the new round's
+        // reviewers. 'pending' had no editor action that accepted it: a dead end.
+        approvalStatus: MANUSCRIPT_STATUS.IN_PROGRESS,
+        // The full revision answers every open request from the previous round.
+        changeRequests: resolveOpenChangeRequests(journal.changeRequests),
         editorDecisionComment: body.changesSummary,
         journalUrl: body.journalUrl ?? journal.journalUrl,
         journalFormat: body.journalFormat ?? journal.journalFormat,

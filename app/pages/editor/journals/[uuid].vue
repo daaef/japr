@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { REVIEWER_STATUS } from '#shared/constants/reviewerStatus'
 import { EDITOR_ROLES } from '#shared/constants/roles'
 import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
 import type { ManuscriptStatus } from '#shared/constants/manuscriptStatus'
@@ -56,10 +57,16 @@ const canEditManuscript = computed(() =>
   || canRequestRevisions.value
 )
 
+// Sign-off fix 8 (D3): a reviewer who declined no longer holds a place, so the editor
+// can assign a replacement. Only reviewers still pending, reviewing or done count.
+const activeReviewerCount = computed(() =>
+  detailData.value.reviewers.filter(reviewer => reviewer.status !== REVIEWER_STATUS.DECLINED).length
+)
+
 const canAssignReviewersNow = computed(() =>
   canAssignReviewers.value
   && ASSIGN_REVIEWERS_ALLOWED_STATUSES.includes(detailData.value.journal.approvalStatus as ManuscriptStatus)
-  && detailData.value.reviewers.length < REVIEW_QUORUM
+  && activeReviewerCount.value < REVIEW_QUORUM
 )
 
 const assignReviewersTooltip = computed(() => {
@@ -67,8 +74,8 @@ const assignReviewersTooltip = computed(() => {
     return "You don't have permission to assign reviewers."
   }
 
-  if (detailData.value.reviewers.length >= REVIEW_QUORUM) {
-    return `Maximum of ${REVIEW_QUORUM} reviewers already assigned.`
+  if (activeReviewerCount.value >= REVIEW_QUORUM) {
+    return `Maximum of ${REVIEW_QUORUM} active reviewers already assigned.`
   }
 
   if (!ASSIGN_REVIEWERS_ALLOWED_STATUSES.includes(detailData.value.journal.approvalStatus as ManuscriptStatus)) {

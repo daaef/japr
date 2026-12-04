@@ -4,7 +4,7 @@ import { readValidatedBody } from 'h3'
 import { db } from '#server/db/client'
 import { journals, reviewers } from '#server/db/schema'
 import { sendReviewInvitationEmail } from '#server/utils/email'
-import { assertManuscriptStatus, syncJournalReviewStatus } from '#server/utils/journalWorkflow'
+import { assertManuscriptStatus, REVIEW_QUORUM, syncJournalReviewStatus } from '#server/utils/journalWorkflow'
 import { sendIfEmailAllowed } from '#server/utils/notificationPreferences'
 import { createNotifications } from '#server/utils/notifications'
 import { logAdminAction } from '#server/utils/adminAudit'
@@ -63,6 +63,21 @@ export default defineEventHandler(async (event) => {
   const skipped: Array<{ userId: string, reason: string }> = []
 
   const round = journal.currentReviewRound
+
+  // Sign-off fix 8 (D3): at most REVIEW_QUORUM active reviewers per round. Declined
+  // reviewers free their place; re-inviting someone already counted does not add one.
+  const roundRows = await db.query.reviewers.findMany({
+    where: (table, { and, eq }) => and(eq(table.journalId, journal.id), eq(table.roundNumber, round)),
+    columns: { userId: true, status: true }
+  })
+  const activeIds = new Set(roundRows.filter(row => row.status !== REVIEWER_STATUS.DECLINED).map(row => row.userId))
+  const newlyActive = body.reviewerUserIds.filter(userId => !activeIds.has(userId))
+  if (activeIds.size + new Set(newlyActive).size > REVIEW_QUORUM) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: `A manuscript can have at most ${REVIEW_QUORUM} active reviewers in a round. Remove or wait for a reviewer to decline before inviting another.`
+    })
+  }
 
   // The assignment loop and the journals.reviewers rebuild commit together (B7) — a crash
   // mid-loop must not leave some reviewers inserted and the denormalized column unrebuilt.
