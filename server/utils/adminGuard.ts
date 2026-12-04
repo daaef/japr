@@ -1,7 +1,7 @@
-import { inArray } from 'drizzle-orm'
+import { and, eq, inArray, ne } from 'drizzle-orm'
 import type { H3Event } from 'h3'
 import { db } from '#server/db/client'
-import { roles } from '#server/db/schema'
+import { roles, userRoles, users } from '#server/db/schema'
 import { getUserRoles } from './session'
 
 import { adminGuardViolation, ADMIN_ROLE } from './adminRule'
@@ -34,5 +34,29 @@ export async function assertAdminRule(
 
   if (message) {
     throw createError({ statusCode: 403, statusMessage: message })
+  }
+}
+
+/**
+ * Refuses a change that would leave the site with no active administrator (sign-off
+ * review): removing the admin role from, or deactivating, the last active admin.
+ * Call only when the change actually affects an admin account.
+ */
+export async function assertKeepsAnAdmin(targetUserId: string) {
+  if (!(await isAdminUser(targetUserId))) return
+
+  const otherActiveAdmins = await db
+    .select({ id: users.id })
+    .from(userRoles)
+    .innerJoin(roles, eq(userRoles.roleId, roles.id))
+    .innerJoin(users, eq(userRoles.userId, users.id))
+    .where(and(eq(roles.name, ADMIN_ROLE), eq(roles.isActive, true), eq(users.isActive, true), ne(users.id, targetUserId)))
+    .limit(1)
+
+  if (otherActiveAdmins.length === 0) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'This is the only active administrator. Make someone else an administrator first.'
+    })
   }
 }

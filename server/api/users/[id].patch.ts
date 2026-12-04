@@ -4,7 +4,7 @@ import { db } from '#server/db/client'
 import { users } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { requirePermission } from '#server/utils/permissions'
-import { assertAdminRule } from '#server/utils/adminGuard'
+import { assertAdminRule, assertKeepsAnAdmin } from '#server/utils/adminGuard'
 import { userUpdateSchema } from '#shared/validation/users'
 
 export default defineEventHandler(async (event) => {
@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Missing user id.' })
   }
   await assertAdminRule(event, session.user.id, { targetUserId: id })
+  if (body.isActive === false) await assertKeepsAnAdmin(id)
 
   const update: Record<string, unknown> = { updatedAt: new Date() }
 

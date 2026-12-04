@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { getRequestHeaders, type H3Event } from 'h3'
 import { auth } from '~~/auth'
 import { db } from '#server/db/client'
@@ -68,7 +68,8 @@ export async function getUserRoles(userId: string): Promise<SessionRole[]> {
     })
     .from(userRoles)
     .innerJoin(roles, eq(userRoles.roleId, roles.id))
-    .where(eq(userRoles.userId, userId))
+    // A switched-off role grants nothing (sign-off review: inactive roles kept their powers).
+    .where(and(eq(userRoles.userId, userId), eq(roles.isActive, true)))
 
   return rows
 }

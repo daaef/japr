@@ -6,6 +6,8 @@ import { db } from '#server/db/client'
 
 import { users } from '#server/db/schema'
 
+import { assertKeepsAnAdmin } from '#server/utils/adminGuard'
+
 import { requireSession, getUserRoles } from '#server/utils/session'
 
 import { isEditorRole, isReviewerRole } from '#server/utils/permissions'
@@ -213,6 +215,8 @@ export default defineEventHandler(async (event) => {
   if (scopedBody.avatar !== undefined) update.avatar = scopedBody.avatar
 
   if (scopedBody.isActive !== undefined) update.isActive = scopedBody.isActive
+
+  if (scopedBody.isActive === false && id) await assertKeepsAnAdmin(id)
 
 
 

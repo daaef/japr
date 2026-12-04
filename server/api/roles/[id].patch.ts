@@ -23,6 +23,11 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Role not found.' })
   }
 
+  // The admin role can never be switched off: that would remove every administrator at once.
+  if (existing.name === 'admin' && body.isActive === false) {
+    throw createError({ statusCode: 400, statusMessage: 'The administrator role cannot be switched off.' })
+  }
+
   if (existing.isSystem && body.name && body.name !== existing.name) {
     throw createError({ statusCode: 400, statusMessage: 'System role names cannot be changed.' })
   }

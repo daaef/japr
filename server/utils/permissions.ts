@@ -30,7 +30,8 @@ async function getUserPermissions(userId: string): Promise<PermissionRow[]> {
     .innerJoin(roles, eq(userRoles.roleId, roles.id))
     .innerJoin(rolePermissions, eq(rolePermissions.roleId, roles.id))
     .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
-    .where(eq(userRoles.userId, userId))
+    // A switched-off role grants nothing (sign-off review: inactive roles kept their powers).
+    .where(and(eq(userRoles.userId, userId), eq(roles.isActive, true)))
 }
 
 function matchesScope(row: PermissionRow, userId: string, context: PermissionContext) {
