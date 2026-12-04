@@ -7,7 +7,7 @@ import { notifyEditorsChangesResolved } from '#server/utils/editorNotifications'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { requireSession } from '#server/utils/session'
 import { getJournalById } from '#server/utils/submissions'
-import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
+import { MANUSCRIPT_STATUS, TERMINAL_MANUSCRIPT_STATUSES } from '#shared/constants/manuscriptStatus'
 
 const bodySchema = z.object({
   updates: z.record(z.string(), z.string())
@@ -29,6 +29,15 @@ export default defineEventHandler(async (event) => {
 
   if (journal.userId !== session.appUser.id) {
     throw createError({ statusCode: 403, statusMessage: 'You can only update your own submissions.' })
+  }
+
+  // Sign-off fix 4: once a final decision exists (approved, published, declined) the author
+  // can no longer edit the manuscript through change requests.
+  if (TERMINAL_MANUSCRIPT_STATUSES.some(status => status === journal.approvalStatus)) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'This manuscript already has a final decision, so it can no longer be changed. Please contact the editorial office if something needs correcting.'
+    })
   }
 
   const changeRequests = Array.isArray(journal.changeRequests) ? [...journal.changeRequests] : []
@@ -61,7 +70,9 @@ export default defineEventHandler(async (event) => {
   patch.changeRequests = changeRequests
 
   const allResolved = changeRequests.length > 0 && changeRequests.every(item => item.status === 'resolved')
-  if (allResolved) {
+  // Only an editor's "changes requested" goes back to review automatically; the author can
+  // never move the manuscript out of any other status (sign-off fix 4).
+  if (allResolved && journal.approvalStatus === MANUSCRIPT_STATUS.CHANGES_REQUESTED) {
     patch.approvalStatus = MANUSCRIPT_STATUS.IN_PROGRESS
   }
 
