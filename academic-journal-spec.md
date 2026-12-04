@@ -214,8 +214,10 @@ export const userRoles = pgTable('user_roles', {
 | associate\_editor | Peer reviewer | review-manuscript, provide-feedback, request-revisions, manage-review-process |
 | external\_reviewer | Review only | review-manuscript, provide-feedback |
 | author | Submitter | submit-manuscript, edit-own-manuscript, upload-revision |
-| desk\_editor | Editorial desk | manage-review-process, coordinate-reviews |
-| copy\_desk\_editor | Final editing | copy-edit-manuscript, final-edit-manuscript, prepare-for-publication |
+| copy\_desk\_editor | Desk (copy) editor: receives every submission, backup to the managing editor, final editing and publishing | copy-edit-manuscript, final-edit-manuscript, prepare-for-publication, publish-manuscript, assign-reviewers (backup), coordinate-reviews, manage-review-process, set-user-passwords (backup), ping-editors |
+| book\_review\_editor | Book reviews only; separate from the main editorial team | *(to be defined, see 4.2.1)* |
+
+> **Updated after the owners' meeting (see 4.2.1):** the separate `desk_editor` role is merged into `copy_desk_editor` ("desk copy editor"). `book_review_editor` is a new role.
 
 ### **Permissions Matrix**
 
@@ -244,6 +246,46 @@ export const userRoles = pgTable('user_roles', {
 | prepare-for-publication | | | | | | | | ✅ |
 
 > **Legend:** EiC = Editor in Chief, ME = Managing Editor, AE = Associate Editor, ER = External Reviewer, DE = Desk Editor, CDE = Copy Desk Editor
+>
+> **Superseded in part by 4.2.1:** the DE column now belongs to CDE; ME also assigns reviewers; CDE publishes.
+
+### **4.2.1 Decisions from the owners' meeting**
+
+Source: owners' meeting recording (tldv, meeting 6ac2850c1e75d20013bdf1d0). Timestamps in brackets.
+
+**Workflow**
+- A new submission goes to the managing editor, the editor-in-chief **and** the desk copy editor, so nothing falls through the cracks. All three need access at the same time. [33:15–34:02, 45:36]
+- The managing editor assigns reviewers; the desk copy editor can do the same as a backup. [36:10, 36:38]
+- A manuscript needs **at least two approvals** before it moves to publication. [41:09]
+- The copy desk editor publishes approved manuscripts. Nothing appears publicly until published. [44:44]
+- Editors can "ping" colleagues about manuscripts that are waiting. [37:45]
+- Admin can grant and revoke permissions on roles. [36:53]
+
+**Users and roles**
+- Admin creates users, assigns roles and permissions, and sets passwords. [10:30]
+- The desk copy editor can also set user passwords, as an administrative backup. [47:27]
+- Registration asks for name, username, email, country, institution and role. [13:52]
+- Book review editor becomes a separate role, removed from the main editor list. [01:04:19]
+
+**Academic profile**
+- Short biography / publications: 500 words maximum. [54:40, 54:48]
+- Academic degree: primary degree only, chosen from a list. [56:57, 58:13]
+- Specialization: chosen from a list, one or two words (ten at most). [56:57, 58:06]
+- Research interests: stays as is. [58:00]
+- Profile form layout to be improved. [57:41]
+
+**Public site**
+- Journal filter shows active journals; disabled ones appear greyed out. [21:00]
+- Country filter becomes a regional list; Africa-focused filters are kept apart from global country filters. [24:06, 26:37]
+- The country on registration is the author's location, not the journal's. [24:38]
+- Published articles do not show the managing editor's name to the public. [01:01:52]
+- A copyright notice appears during submission. [01:03:31]
+
+**Open follow-ups**
+- Fix the database mismatch on live that broke the submission form and data loading. [27:48, 41:27]
+- Re-check the editor-in-chief's account settings. [52:26]
+- Copy desk editor link once showed "no permission granted": re-check. [43:18]
+- Record demonstration videos of the full journey, from submission to publication. [01:05:33]
 
 ## **4.3 Journals (Manuscripts)**
 
