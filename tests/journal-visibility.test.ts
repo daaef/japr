@@ -89,3 +89,13 @@ test('projectJournalForViewer("editor") returns the row unchanged', () => {
   assert.equal(projected, journal)
   assert.equal(projected.journalUrl, 'manuscripts/tz4a98xxat96iws9zmbrgj3a.pdf')
 })
+
+test('public projection is an allow-list: no editor notes or decision comments (sign-off fix 3)', () => {
+  const projected = projectJournalForViewer(
+    { ...buildJournal(), approvalComments: ['x'], managingEditorNotice: 'n', editorDecisionComment: 'c' },
+    'public'
+  ) as Record<string, unknown>
+  for (const key of ['approvalComments', 'managingEditorNotice', 'editorDecisionComment', 'changeRequests']) {
+    assert.equal(key in projected, false, key)
+  }
+})

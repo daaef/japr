@@ -48,9 +48,8 @@ export const MANUSCRIPT_STATUS_COLORS: Record<ManuscriptStatus, string> = {
   [MANUSCRIPT_STATUS.CHANGES_REQUESTED]: 'bg-warning-50 text-warning-600'
 }
 
+// Only published work is public (spec 4.2.1: nothing appears until the copy desk publishes).
 export const PUBLIC_MANUSCRIPT_STATUSES = [
-  MANUSCRIPT_STATUS.APPROVED,
-  MANUSCRIPT_STATUS.APPROVED_WITH_COMMENT,
   MANUSCRIPT_STATUS.PUBLISHED
 ] as const
 

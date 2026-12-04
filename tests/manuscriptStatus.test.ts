@@ -37,9 +37,8 @@ test('all manuscript statuses have labels and color classes', () => {
 })
 
 test('status groups expose public, terminal, and review-stage states', () => {
+  // Only published work is public (spec 4.2.1, sign-off fix 3)
   assert.deepEqual(PUBLIC_MANUSCRIPT_STATUSES, [
-    MANUSCRIPT_STATUS.APPROVED,
-    MANUSCRIPT_STATUS.APPROVED_WITH_COMMENT,
     MANUSCRIPT_STATUS.PUBLISHED
   ])
   assert.equal(TERMINAL_MANUSCRIPT_STATUSES.includes(MANUSCRIPT_STATUS.PUBLISHED), true)

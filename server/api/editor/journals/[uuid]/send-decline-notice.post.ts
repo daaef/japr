@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { readBody } from 'h3'
 import { z } from 'zod'
 import { db } from '#server/db/client'
-import { journalComments, journals, users } from '#server/db/schema'
+import { journals, users } from '#server/db/schema'
 import { sendDecisionEmail } from '#server/utils/email'
 import { sendIfEmailAllowed } from '#server/utils/notificationPreferences'
 import { assertManuscriptStatus } from '#server/utils/journalWorkflow'
@@ -49,11 +49,6 @@ export default defineEventHandler(async (event) => {
     })
     .where(eq(journals.id, journal.id))
 
-  await db.insert(journalComments).values({
-    userId: session.user.id,
-    journalId: journal.id,
-    comment: body.reason
-  })
 
   const author = await db.query.users.findFirst({
     where: eq(users.id, journal.userId),

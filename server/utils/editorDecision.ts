@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { db } from '#server/db/client'
-import { journalComments, journals, users } from '#server/db/schema'
+import { journals, users } from '#server/db/schema'
 import { sendDecisionEmail } from '#server/utils/email'
 import { assertManuscriptStatus, REVIEW_QUORUM } from '#server/utils/journalWorkflow'
 import { notifyReviewersOfFinalDecision } from '#server/utils/manuscriptStatusNotifications'
@@ -14,7 +14,7 @@ export type JournalRow = NonNullable<Awaited<ReturnType<typeof getJournalById>>>
 
 export interface ApproveManuscriptInput {
   journal: JournalRow
-  /** The managing editor performing the approval — attributed on the journalComments row. */
+  /** The managing editor performing the approval (kept for callers; no longer written to public comments). */
   actorUserId: string
   comment?: string | null
   /** Per-endpoint allowed starting statuses (F-D keeps this a parameter, not shared). */
@@ -46,7 +46,7 @@ export interface ApproveManuscriptResult {
  * notification are now identical regardless of which endpoint is called.
  */
 export async function approveManuscript(input: ApproveManuscriptInput): Promise<ApproveManuscriptResult> {
-  const { journal, actorUserId, comment, allowedStatuses, action, defaultComment } = input
+  const { journal, actorUserId: _actorUserId, comment, allowedStatuses, action, defaultComment } = input
 
   assertManuscriptStatus(journal.approvalStatus, allowedStatuses, action)
 
@@ -74,7 +74,7 @@ export async function approveManuscript(input: ApproveManuscriptInput): Promise<
     .update(journals)
     .set({
       approvalStatus: finalStatus,
-      editorDecisionComment: comment ?? null,
+      editorDecisionComment: comment ?? defaultComment,
       editorDecisionDate: new Date(),
       approvedAt: new Date(),
       managingEditorNoticeSentAt: new Date(),
@@ -82,11 +82,9 @@ export async function approveManuscript(input: ApproveManuscriptInput): Promise<
     })
     .where(eq(journals.id, journal.id))
 
-  await db.insert(journalComments).values({
-    userId: actorUserId,
-    journalId: journal.id,
-    comment: comment ?? defaultComment
-  })
+  // No public comment row (sign-off fix 3): journalComments are shown on the public article
+  // with the writer's name, and the managing editor must stay anonymous to the public. The
+  // author still receives the decision through editorDecisionComment and the email below.
 
   const author = await db.query.users.findFirst({
     where: eq(users.id, journal.userId),

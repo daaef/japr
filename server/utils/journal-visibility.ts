@@ -41,13 +41,27 @@ function sanitizeJournalForReviewer<T extends { reviewers?: unknown, reviewersRa
 // column list" list lives here, in this one destructuring statement, not duplicated.
 type PublicExcludedKey = 'reviewers' | 'reviewersRatings' | 'createdBy' | 'updatedBy' | 'approvedBy' | 'declinedBy' | 'searchVector' | 'journalUrl' | 'journalFormat'
 
+// Allow-list (sign-off fix 3): the published article's own metadata only. Editor notes,
+// decision comments, change requests, approval data and the storage key never go public.
+const PUBLIC_JOURNAL_FIELDS = [
+  'id', 'title', 'author', 'slug', 'description', 'abstract', 'coverImage', 'isActive', 'isDraft',
+  'journalLanguage', 'approvalStatus', 'metaTitle', 'metaKeywords', 'metaDescription',
+  'institution', 'country', 'license', 'userId', 'categoryId', 'subCategoryId',
+  'subSubCategoryId', 'publishedAt', 'createdAt', 'updatedAt'
+] as const
+
 /** The canonical public projection — never leak reviewer identities or internal editorial metadata. */
-function projectJournalForPublic<T extends Record<PublicExcludedKey, unknown>>(journal: T): Omit<T, PublicExcludedKey> & { hasManuscriptFile: boolean } {
-  const { reviewers, reviewersRatings, createdBy, updatedBy, approvedBy, declinedBy, searchVector, journalUrl, journalFormat, ...rest } = journal
-  // Public viewers still need to know a file exists: the public journal page shows an
-  // authenticated-user Download button for approved manuscripts (served by the authz'd
-  // download endpoint) — but they never get the storage key itself.
-  return { ...rest, hasManuscriptFile: Boolean(journalUrl) }
+function projectJournalForPublic<T extends Record<PublicExcludedKey, unknown>>(journal: T) {
+  const visible: Record<string, unknown> = {}
+  for (const key of PUBLIC_JOURNAL_FIELDS) {
+    if (key in journal) visible[key] = (journal as Record<string, unknown>)[key]
+  }
+  // Public viewers still need to know a file exists (download is separately authorised),
+  // but never the storage key itself.
+  return {
+    ...(visible as Omit<T, PublicExcludedKey | 'approvalComments' | 'managingEditorNotice' | 'changeRequests' | 'editorDecisionComment'>),
+    hasManuscriptFile: Boolean(journal.journalUrl)
+  }
 }
 
 /**
