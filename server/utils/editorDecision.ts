@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { journals, users } from '#server/db/schema'
 import { sendDecisionEmail } from '#server/utils/email'
-import { assertManuscriptStatus, REVIEW_QUORUM } from '#server/utils/journalWorkflow'
+import { APPROVAL_MIN_REVIEWS, assertManuscriptStatus } from '#server/utils/journalWorkflow'
 import { notifyReviewersOfFinalDecision } from '#server/utils/manuscriptStatusNotifications'
 import { createNotification } from '#server/utils/notifications'
 import { sendIfEmailAllowed } from '#server/utils/notificationPreferences'
@@ -61,10 +61,10 @@ export async function approveManuscript(input: ApproveManuscriptInput): Promise<
     )
   })
 
-  if (completedReviews.length < REVIEW_QUORUM) {
+  if (completedReviews.length < APPROVAL_MIN_REVIEWS) {
     throw createError({
       statusCode: 409,
-      statusMessage: `At least ${REVIEW_QUORUM} reviews must be completed before approval.`
+      statusMessage: `At least ${APPROVAL_MIN_REVIEWS} reviews must be completed before this manuscript can be approved.`
     })
   }
 

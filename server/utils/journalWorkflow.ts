@@ -21,6 +21,11 @@ export type WorkflowStatus =
 // reviewer votes rarely tie). Declines do not count — they must be backfilled with a
 // replacement reviewer. Replaces the former count-of-2 threshold.
 export const REVIEW_QUORUM = 3
+/**
+ * Owners' meeting (spec 4.2.1): a manuscript needs at least two completed reviews before
+ * an editor may approve it. REVIEW_QUORUM stays the number of reviewers to invite.
+ */
+export const APPROVAL_MIN_REVIEWS = 2
 
 interface ReviewerWorkflowInput {
   status: string

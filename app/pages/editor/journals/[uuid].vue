@@ -19,6 +19,8 @@ const EDITOR_STATUS_LABELS: Partial<Record<ManuscriptStatus, string>> = {
 
 // Consensus / reviewer cap: keep in sync with server/utils/journalWorkflow.ts
 const REVIEW_QUORUM = 3
+// Mirrors APPROVAL_MIN_REVIEWS in server/utils/journalWorkflow.ts (spec 4.2.1: two approvals).
+const APPROVAL_MIN_REVIEWS = 2
 
 const ASSIGN_REVIEWERS_ALLOWED_STATUSES: ManuscriptStatus[] = [
   MANUSCRIPT_STATUS.IN_PROGRESS,
@@ -42,6 +44,8 @@ const can = useCan()
 const canAssignReviewers = computed(() => can('reviewer', 'assign'))
 const canApprove = computed(() => can('journal', 'approve'))
 const canReject = computed(() => can('journal', 'reject'))
+// Sign-off fix 7 (D2): the button only works once the server's minimum is met.
+const enoughReviewsToApprove = computed(() => detailData.value.consensus.completed >= APPROVAL_MIN_REVIEWS)
 const canApproveForPublication = computed(() => can('journal', 'publish'))
 const canSendApprovalNotice = computed(() => can('journal', 'send_approval_notice'))
 const canSendDeclineNotice = computed(() => can('journal', 'send_decline_notice'))
@@ -721,11 +725,15 @@ function declineManuscript() {
               tooltip="You don't have permission to approve this manuscript."
               color="primary"
               class="mt-3 rounded-full"
-              :disabled="actionLoading"
+              :disabled="actionLoading || !enoughReviewsToApprove"
               @click="approve"
             >
               Approve manuscript
             </PermissionGatedAction>
+            <p v-if="canApprove && !enoughReviewsToApprove" class="mt-2 text-sm text-muted">
+              Approval opens once at least {{ APPROVAL_MIN_REVIEWS }} reviews are completed
+              ({{ detailData.consensus.completed }} so far).
+            </p>
           </div>
 
           <div class="mb-5">
