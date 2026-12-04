@@ -51,7 +51,10 @@ export default defineEventHandler(async (event) => {
   const userId = context.user.id
   const isOwner = journal.userId === userId
   const isEditor = hasEditorRole(context.roles)
+  // Sign-off fix 5: the public may download only the published file itself, never the
+  // earlier drafts behind it. Older versions stay with the owner, editors and reviewers.
   const isApproved = PUBLIC_MANUSCRIPT_STATUSES.some(status => status === journal.approvalStatus)
+    && version.journalUrl === journal.journalUrl
   let isAssignedReviewer = false
 
   if (!isOwner && !isEditor && !isApproved) {
