@@ -281,6 +281,13 @@ Source: owners' meeting recording (tldv, meeting 6ac2850c1e75d20013bdf1d0). Time
 - Published articles do not show the managing editor's name to the public. [01:01:52]
 - A copyright notice appears during submission. [01:03:31]
 
+**Developer decisions (2026-12-04)**
+- Copy desk editor acts as a managing editor: may approve or reject when reviews have no consensus.
+- **One staff dashboard** for all editorial roles (admin, editor-in-chief, managing editor, copy desk editor, associate editor, book review editor). Menus, pages, buttons and server routes are shown and allowed by **permission**, never by role name, so granting/revoking in the Roles screen takes effect.
+- Copy desk editor reaches user management through its permissions (create users, set passwords).
+- Fixed server rule, not a permission: **only an admin** can grant the admin role or change an admin account.
+- Book review editor: same rights as associate editor until the owners define it.
+
 **Open follow-ups**
 - Fix the database mismatch on live that broke the submission form and data loading. [27:48, 41:27]
 - Re-check the editor-in-chief's account settings. [52:26]
