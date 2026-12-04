@@ -93,6 +93,21 @@ export const systemRoles: SystemRoleDefinition[] = [
     ]
   },
   {
+    // Owners' meeting: a separate role outside the main editor list. Until the owners
+    // define it, it has exactly the associate editor's rights (developer decision 2026-12-04).
+    name: 'book_review_editor',
+    description: 'Book review editor',
+    isSystem: true,
+    permissions: [
+      'manage-review-process',
+      'request-revisions',
+      'coordinate-reviews',
+      'review-manuscript',
+      'provide-feedback',
+      'read-public-journals'
+    ]
+  },
+  {
     name: 'external_reviewer',
     description: 'Review only',
     isSystem: true,

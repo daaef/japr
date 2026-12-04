@@ -13,7 +13,7 @@ export function resolveRoleLayout(roles: string[]): RoleLayout {
     return 'editor'
   }
 
-  if (roles.includes('associate_editor') || roles.includes('external_reviewer')) {
+  if (roles.includes('associate_editor') || roles.includes('book_review_editor') || roles.includes('external_reviewer')) {
     return 'reviewer'
   }
 
@@ -37,7 +37,7 @@ export function resolveWorkspacePath(roles: string[], options?: { hasInterests?:
     return '/editor'
   }
 
-  if (roles.includes('associate_editor') || roles.includes('external_reviewer')) {
+  if (roles.includes('associate_editor') || roles.includes('book_review_editor') || roles.includes('external_reviewer')) {
     return '/reviewer'
   }
 

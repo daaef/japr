@@ -5,6 +5,7 @@ const elevatedRoles = [
   'editor_in_chief',
   'managing_editor',
   'associate_editor',
+  'book_review_editor',
   'external_reviewer',
   'copy_desk_editor'
 ]
