@@ -8,6 +8,7 @@ import { sendAdminCreatedUserEmail } from '#server/utils/email'
 import { requirePermission } from '#server/utils/permissions'
 import { assertAdminRule } from '#server/utils/adminGuard'
 import { userCreateSchema } from '#shared/validation/users'
+import { roleDisplayName } from '#shared/constants/roles'
 
 export default defineEventHandler(async (event) => {
   const session = await requirePermission(event, 'user', 'create')
@@ -68,7 +69,10 @@ export default defineEventHandler(async (event) => {
   })
 
   try {
-    await sendAdminCreatedUserEmail(user.email, user.fullname, body.password)
+    const assignedRoles = body.roleIds.length
+      ? await db.query.roles.findMany({ where: (table, { inArray }) => inArray(table.id, body.roleIds), columns: { name: true } })
+      : []
+    await sendAdminCreatedUserEmail(user.email, user.fullname, body.password, assignedRoles.map(role => roleDisplayName(role.name)))
   } catch (error) {
     console.error('Failed to send admin-created user email:', error)
   }

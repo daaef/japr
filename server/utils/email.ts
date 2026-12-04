@@ -251,16 +251,24 @@ export async function sendWelcomeEmail(to: string, name: string) {
   })
 }
 
-export async function sendAdminCreatedUserEmail(to: string, name: string, password: string) {
+export async function sendAdminCreatedUserEmail(to: string, name: string, password: string, roleLabels: string[] = []) {
+  // Sitting B1-09: say which role they were given and link straight to sign-in.
+  const siteUrl = process.env.NUXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || ''
+  const signInUrl = `${siteUrl}/auth/login`
+  const roleLine = roleLabels.length
+    ? `<p>Your role: <strong>${escapeHtml(roleLabels.join(', '))}</strong></p>`
+    : ''
   return sendEmail({
     to,
     subject: 'Your JAPR account has been created',
     html: buildBaseEmail(
       'Account created',
       `<p>Hello ${escapeHtml(name)},</p>
-       <p>An administrator created a JAPR account for you.</p>
+       <p>An administrator created a Journal of African Policy Review (JAPR) account for you.</p>
+       ${roleLine}
        <p>Temporary password: <strong>${escapeHtml(password)}</strong></p>
-       <p>Please sign in and change your password after your first login.</p>`
+       <p><a href="${escapeHtml(signInUrl)}" style="display:inline-block;padding:12px 18px;background:#047857;color:#fff;text-decoration:none;border-radius:999px;">Sign in to JAPR</a></p>
+       <p>Please change your password on your Settings page after your first sign-in.</p>`
     )
   })
 }
