@@ -32,7 +32,10 @@ export default defineEventHandler(async (event) => {
     journal,
     actorUserId: session.user.id,
     comment: body.comment,
-    allowedStatuses: [MANUSCRIPT_STATUS.REVIEWED, MANUSCRIPT_STATUS.READY_FOR_MANAGING_EDITOR_NOTICE],
+    // UNDER_PEER_REVIEW: owners' meeting rule — two completed reviews are enough for the
+    // editor to decide, even while a third reviewer is still out (the 2-review minimum is
+    // enforced in approveManuscript).
+    allowedStatuses: [MANUSCRIPT_STATUS.UNDER_PEER_REVIEW, MANUSCRIPT_STATUS.REVIEWED, MANUSCRIPT_STATUS.READY_FOR_MANAGING_EDITOR_NOTICE],
     action: 'approving for publication',
     defaultComment: 'Manuscript approved.'
   })

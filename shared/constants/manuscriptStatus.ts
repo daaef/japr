@@ -91,6 +91,8 @@ export const ALLOWED_MANUSCRIPT_TRANSITIONS: Record<ManuscriptStatus, Manuscript
     // 2-of-3 reviewer consensus resolves the manuscript immediately, before the 3rd
     // reviewer responds (stakeholder decision, 2026-10-11) — see getEarlyConsensus.
     MANUSCRIPT_STATUS.APPROVED,
+    // Editor approval with a comment once two reviews are in (owners' meeting, 2026-12-04).
+    MANUSCRIPT_STATUS.APPROVED_WITH_COMMENT,
     MANUSCRIPT_STATUS.DECLINED
   ],
   [MANUSCRIPT_STATUS.READY_FOR_MANAGING_EDITOR_NOTICE]: [

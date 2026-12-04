@@ -277,7 +277,13 @@ function toggleReviewerSelection(reviewerId: string, checked: boolean | 'indeter
 }
 
 const showReadyForNotice = computed(() => detailData.value.journal.approvalStatus === 'ready_for_managing_editor_notice')
-const showReviewedActions = computed(() => detailData.value.journal.approvalStatus === 'reviewed')
+// Decision actions show once every reviewer has responded, or once the two-review minimum
+// is met while a third reviewer is still out (sign-off fix 7, owners' meeting rule).
+const showReviewedActions = computed(() =>
+  detailData.value.journal.approvalStatus === 'reviewed'
+  || (detailData.value.journal.approvalStatus === 'under_peer_review'
+    && detailData.value.consensus.completed >= APPROVAL_MIN_REVIEWS)
+)
 const showPublicationAction = computed(() =>
   ['approved', 'approved_with_comment'].includes(detailData.value.journal.approvalStatus)
     && detailData.value.journal.copyEditStatus !== 'ready_for_publication'
@@ -317,9 +323,10 @@ const consensusDisplay = computed(() => {
   const suggestion = detailData.value.consensus.suggestion
   return suggestion ? CONSENSUS_DISPLAY[suggestion] : null
 })
+// A replacement is needed when declines leave too few reviewers to reach the two-review minimum.
 const needsReplacementReviewer = computed(() =>
-  !detailData.value.hasQuorum
-  && detailData.value.reviewers.some(reviewer => reviewer.status === 'reviewed' || reviewer.status === 'declined')
+  detailData.value.reviewers.some(reviewer => reviewer.status === REVIEWER_STATUS.DECLINED)
+  && activeReviewerCount.value < APPROVAL_MIN_REVIEWS
   && ['in-progress', 'under_peer_review', 'reviewed'].includes(detailData.value.journal.approvalStatus)
 )
 
@@ -593,6 +600,7 @@ function declineManuscript() {
           </template>
           <p v-else class="mb-0 text-sm text-muted">
             Waiting on reviews: {{ detailData.consensus.completed }} of {{ REVIEW_QUORUM }} completed.
+            A decision can be made once {{ APPROVAL_MIN_REVIEWS }} are in.
           </p>
           <UAlert
             v-if="needsReplacementReviewer"
@@ -600,8 +608,8 @@ function declineManuscript() {
             variant="subtle"
             icon="i-lucide-user-plus"
             class="mt-3"
-            title="Quorum not met"
-            description="Fewer than 3 completed reviews (a reviewer declined). Assign a replacement to reach the 3-review quorum before deciding."
+            title="More reviews needed"
+            description="A reviewer declined, so fewer than 2 reviews can be completed. Assign a replacement reviewer before deciding."
           />
         </div>
 
