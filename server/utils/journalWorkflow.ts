@@ -241,7 +241,9 @@ export function getReviewWorkflowStatus(reviewers: ReviewerWorkflowInput[]): Wor
     return MANUSCRIPT_STATUS.REVIEWED
   }
 
-  if (completedReviews > 0) {
+  // A manuscript is under peer review as soon as a reviewer has accepted, not only once a
+  // review is finished (developer decision 2026-12-04: matches how academics use the term).
+  if (completedReviews > 0 || reviewers.some(item => item.status === REVIEWER_STATUS.IN_PROGRESS)) {
     return MANUSCRIPT_STATUS.UNDER_PEER_REVIEW
   }
 

@@ -75,3 +75,11 @@ test('syncJournalReviewStatus (F11): every from->to getReviewWorkflowStatus can 
     )
   }
 })
+
+test('a manuscript is under peer review once a reviewer accepts (developer decision 2026-12-04)', () => {
+  assert.equal(getReviewWorkflowStatus([
+    { status: 'in-progress' } as never,
+    { status: 'pending' } as never
+  ]), 'under_peer_review')
+  assert.equal(getReviewWorkflowStatus([{ status: 'pending' } as never]), 'in-progress')
+})

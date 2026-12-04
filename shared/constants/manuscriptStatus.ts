@@ -83,6 +83,8 @@ export const ALLOWED_MANUSCRIPT_TRANSITIONS: Record<ManuscriptStatus, Manuscript
     MANUSCRIPT_STATUS.CHANGES_REQUESTED
   ],
   [MANUSCRIPT_STATUS.UNDER_PEER_REVIEW]: [
+    // The only accepted reviewer withdrew before finishing: back to waiting for reviewers.
+    MANUSCRIPT_STATUS.IN_PROGRESS,
     MANUSCRIPT_STATUS.READY_FOR_MANAGING_EDITOR_NOTICE,
     // Reachable when the completed reviewer count stays under the notice threshold but
     // every remaining reviewer ends up declining — all responses are terminal (F11).
