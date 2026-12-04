@@ -209,6 +209,9 @@ async function acceptInvite() {
 }
 
 async function declineInvite() {
+  if (!confirm('Decline this invitation to review? The editor will be told and may invite someone else.')) {
+    return
+  }
   actionLoading.value = true
   actionMessage.value = ''
   actionError.value = ''

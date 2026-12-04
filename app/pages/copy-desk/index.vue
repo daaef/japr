@@ -13,6 +13,9 @@ const publishingId = ref<string | null>(null)
 const errorMessage = ref('')
 
 async function markPublished(journalId: string, refresh: () => Promise<void>) {
+  if (!confirm('Publish this manuscript? It will appear on the public website straight away.')) {
+    return
+  }
   if (publishingId.value) {
     return
   }

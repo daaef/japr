@@ -397,6 +397,9 @@ function requestRevisions() {
 }
 
 function declineManuscript() {
+  if (!confirm('Decline this manuscript? The author will be told of the decision.')) {
+    return
+  }
   return runAction(async () => {
     await $fetch(`/api/editor/journals/${uuid.value}/decline`, {
       method: 'POST',

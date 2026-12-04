@@ -75,22 +75,37 @@ async function saveUser() {
   }
 }
 
+const roleError = ref('')
+
 async function assignRole() {
   if (!form.roleId) {
     return
   }
 
-  await $fetch(`/api/users/${userId.value}/roles`, {
-    method: 'POST',
-    body: { roleId: form.roleId }
-  })
-  form.roleId = ''
-  await refresh()
+  roleError.value = ''
+  try {
+    await $fetch(`/api/users/${userId.value}/roles`, {
+      method: 'POST',
+      body: { roleId: form.roleId }
+    })
+    form.roleId = ''
+    await refresh()
+  } catch (error) {
+    roleError.value = extractApiErrorMessage(error, 'We couldn\'t add the role. Please try again.')
+  }
 }
 
 async function removeRole(roleId: string) {
-  await $fetch(`/api/users/${userId.value}/roles/${roleId}`, { method: 'DELETE' })
-  await refresh()
+  if (!confirm('Remove this role from the user? They will lose what the role allows straight away.')) {
+    return
+  }
+  roleError.value = ''
+  try {
+    await $fetch(`/api/users/${userId.value}/roles/${roleId}`, { method: 'DELETE' })
+    await refresh()
+  } catch (error) {
+    roleError.value = extractApiErrorMessage(error, 'We couldn\'t remove the role. Please try again.')
+  }
 }
 </script>
 
@@ -191,6 +206,13 @@ async function removeRole(roleId: string) {
         </div>
       </div>
 
+      <UAlert
+        v-if="roleError"
+        color="error"
+        variant="subtle"
+        :description="roleError"
+        class="mb-3"
+      />
       <form
         class="flex flex-wrap items-center gap-3"
         @submit.prevent="assignRole"

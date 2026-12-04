@@ -97,6 +97,9 @@ function resetFilters() {
 }
 
 async function cleanupLogs() {
+  if (!confirm('Permanently delete the older activity records? This cannot be undone.')) {
+    return
+  }
   cleaning.value = true
   cleanupMessage.value = ''
   cleanupError.value = ''
