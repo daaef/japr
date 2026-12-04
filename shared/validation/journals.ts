@@ -46,7 +46,8 @@ export const journalCreateSchema = z.object({
   // the endpoint's existing "already accepted vs accepting now" branch keeps working.
   // `.partial()` consumers (PATCH) and form schemas that `.omit()` these are unaffected.
   agree: z.literal(true, { message: 'You must confirm this article has not been published elsewhere.' }),
-  accept: z.boolean()
+  accept: z.boolean(),
+  copyrightAccepted: z.literal(true, { message: 'Please accept the copyright and licensing terms.' })
 })
 
 export const journalQuerySchema = z.object({

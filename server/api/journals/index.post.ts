@@ -99,6 +99,7 @@ export default defineEventHandler(async (event) => {
       metaDescription: body.metaDescription ?? null,
       agree: body.agree,
       accept: body.accept,
+      copyrightAcceptedAt: new Date(),
       approvalStatus: MANUSCRIPT_STATUS.IN_PROGRESS,
       isDraft: false,
       createdBy: { userId: session.user.id, email: session.user.email }

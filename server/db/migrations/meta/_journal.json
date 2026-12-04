@@ -162,6 +162,13 @@
       "when": 1785888000005,
       "tag": "0022_editorial_board_table",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796411436508,
+      "tag": "0023_copyright_accepted_at",
+      "breakpoints": true
     }
   ]
 }

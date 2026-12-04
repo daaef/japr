@@ -93,6 +93,8 @@ export const journals = pgTable('journals', {
 
   accept: boolean('accept').notNull().default(true),
   agree: boolean('agree').notNull().default(true),
+  // When the author accepted the copyright and licensing notice at submission (spec 4.2.1).
+  copyrightAcceptedAt: timestamp('copyright_accepted_at', { withTimezone: true }),
   isDraft: boolean('is_draft').notNull().default(false),
   // Postgres-generated, not application-written — kept in sync automatically on every
   // insert/update by the database itself, so no write path can ever forget to

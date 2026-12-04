@@ -392,6 +392,7 @@ const createSubmission = handleSubmit(async (values) => {
         journalUrl: uploadedFile.value.fileKey,
         journalFormat: uploadedFile.value.journalFormat,
         agree: agreePolicy.value,
+        copyrightAccepted: agreeCopyright.value,
         accept: reviewPolicyAccepted.value || reviewPolicyAcceptedLocally.value
       }
     })
