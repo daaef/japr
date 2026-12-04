@@ -6,11 +6,13 @@ import { accounts, userRoles, users } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { sendAdminCreatedUserEmail } from '#server/utils/email'
 import { requirePermission } from '#server/utils/permissions'
+import { assertAdminRule } from '#server/utils/adminGuard'
 import { userCreateSchema } from '#shared/validation/users'
 
 export default defineEventHandler(async (event) => {
-  await requirePermission(event, 'user', 'create')
+  const session = await requirePermission(event, 'user', 'create')
   const body = await readValidatedBody(event, payload => userCreateSchema.parse(payload))
+  await assertAdminRule(event, session.user.id, { roleIds: body.roleIds })
 
   const password = await hashPassword(body.password)
 

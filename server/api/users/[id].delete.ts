@@ -3,14 +3,16 @@ import { db } from '#server/db/client'
 import { users } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { requirePermission } from '#server/utils/permissions'
+import { assertAdminRule } from '#server/utils/adminGuard'
 
 export default defineEventHandler(async (event) => {
-  await requirePermission(event, 'user', 'delete')
+  const session = await requirePermission(event, 'user', 'delete')
   const id = getRouterParam(event, 'id')
 
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing user id.' })
   }
+  await assertAdminRule(event, session.user.id, { targetUserId: id })
 
   const existing = await db.query.users.findFirst({
     where: (table, { eq }) => eq(table.id, id)

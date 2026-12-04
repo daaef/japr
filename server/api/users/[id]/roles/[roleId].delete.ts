@@ -3,15 +3,17 @@ import { db } from '#server/db/client'
 import { userRoles } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { requirePermission } from '#server/utils/permissions'
+import { assertAdminRule } from '#server/utils/adminGuard'
 
 export default defineEventHandler(async (event) => {
-  await requirePermission(event, 'user', 'update')
+  const session = await requirePermission(event, 'user', 'update')
   const id = getRouterParam(event, 'id')
   const roleId = getRouterParam(event, 'roleId')
 
   if (!id || !roleId) {
     throw createError({ statusCode: 400, statusMessage: 'Missing user or role id.' })
   }
+  await assertAdminRule(event, session.user.id, { targetUserId: id, roleIds: [roleId] })
 
   await db
     .delete(userRoles)
