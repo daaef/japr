@@ -33,7 +33,15 @@ export async function sendIfEmailAllowed(
   category: NotificationEmailCategory,
   send: () => Promise<unknown>
 ) {
-  if (await userAllowsEmail(userId, category)) {
-    return send()
+  if (!(await userAllowsEmail(userId, category))) {
+    return
+  }
+  // The action that triggered this email has already been saved. A mail-service failure
+  // (for example a rate limit on a quick repeat send) must not turn it into a
+  // "Server Error" for the editor (sitting B4-01); it is logged instead.
+  try {
+    return await send()
+  } catch (error) {
+    console.error(`Email (${category}) to user ${userId} failed:`, error)
   }
 }
