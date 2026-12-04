@@ -67,6 +67,8 @@ const [subSubCategoryId, subSubCategoryIdAttrs] = defineField('subSubCategoryId'
 const [license, licenseAttrs] = defineField('license')
 
 const agreePolicy = ref(false)
+// Copyright notice (owners' meeting, spec 4.2.1): the author must confirm it to submit.
+const agreeCopyright = ref(false)
 const reviewPolicyAccepted = ref(false)
 const reviewPolicyAcceptedLocally = ref(false)
 const showReviewPolicyModal = ref(false)
@@ -166,7 +168,17 @@ const userFirstName = computed(() => {
 
 const canSubmit = computed(() => {
   const policyOk = reviewPolicyAccepted.value || reviewPolicyAcceptedLocally.value
-  return agreePolicy.value && policyOk && !!selectedFile.value
+  return agreePolicy.value && agreeCopyright.value && policyOk && !!selectedFile.value
+})
+
+// Tells the author exactly what is still needed while Submit is unavailable (sitting B2-08).
+const submitBlockers = computed(() => {
+  const missing: string[] = []
+  if (!selectedFile.value) missing.push('attach your manuscript file')
+  if (!agreePolicy.value) missing.push('confirm the article has not been published elsewhere')
+  if (!agreeCopyright.value) missing.push('accept the copyright and licensing terms')
+  if (!(reviewPolicyAccepted.value || reviewPolicyAcceptedLocally.value)) missing.push('read and accept the JAPR Review Policy')
+  return missing
 })
 
 // Keep in sync with the server's MAX_FILE_SIZE_MB default (server/utils/files.ts).
@@ -571,6 +583,26 @@ const createSubmission = handleSubmit(async (values) => {
           <div class="flex flex-col gap-4">
             <UCheckbox v-model="agreePolicy" label="I agree that I haven't published this article anywhere else" />
 
+            <div class="rounded-lg border border-default bg-elevated/50 p-4 text-sm text-toned">
+              <p class="mb-2 font-semibold text-highlighted">
+                Copyright and licensing
+              </p>
+              <p class="mb-2">
+                By submitting, you confirm that this manuscript is your original work (or that you
+                are authorised to submit it on behalf of all co-authors), that it does not infringe
+                anyone else's copyright, and that any third-party material is used with permission
+                and properly credited.
+              </p>
+              <p class="mb-0">
+                You keep the copyright in your work. If it is accepted, you grant the
+                Journal of African Policy Review the right to publish it first and to distribute it
+                under the licence you choose above (Creative Commons Attribution, CC BY 4.0, if none
+                is chosen), with full credit to you as the author.
+              </p>
+            </div>
+
+            <UCheckbox v-model="agreeCopyright" label="I have read and accept the copyright and licensing terms above" />
+
             <UCheckbox :model-value="reviewPolicyAccepted || reviewPolicyAcceptedLocally" disabled>
               <template #label>
                 I accept the
@@ -608,6 +640,10 @@ const createSubmission = handleSubmit(async (values) => {
         class="mt-6"
         :title="errorMessage"
       />
+
+      <p v-if="submitBlockers.length && !loading" class="mt-6 text-end text-sm text-muted">
+        To submit, please {{ submitBlockers.join(', ') }}.
+      </p>
 
       <div class="mt-6 flex items-center justify-end gap-3">
         <UButton color="error" variant="outline" @click="router.back()">

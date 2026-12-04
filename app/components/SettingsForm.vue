@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ACADEMIC_DEGREES, SPECIALIZATIONS } from '#shared/constants/academicProfile'
 import { authClient } from '~~/lib/auth-client'
 import { PREFERRED_REVIEW_TYPE_OPTIONS } from '#shared/constants/preferredReviewTypes'
 import { RESEARCH_INTEREST_OPTIONS } from '#shared/constants/researchInterests'
@@ -269,6 +270,21 @@ async function changePassword() {
   } finally {
     passwordLoading.value = false
   }
+}
+
+// Dropdown lists (spec 4.2.1). A value already on the profile, or one the person types,
+// is kept in the list so nothing saved before this change disappears.
+const extraDegrees = ref<string[]>([])
+const extraSpecializations = ref<string[]>([])
+const degreeItems = computed(() => [...new Set([...ACADEMIC_DEGREES, ...extraDegrees.value, form.academicDegree].filter(Boolean))])
+const specializationItems = computed(() => [...new Set([...SPECIALIZATIONS, ...extraSpecializations.value, form.specialization].filter(Boolean))])
+function addDegree(value: string) {
+  extraDegrees.value.push(value)
+  form.academicDegree = value
+}
+function addSpecialization(value: string) {
+  extraSpecializations.value.push(value)
+  form.specialization = value
 }
 </script>
 
@@ -626,19 +642,28 @@ async function changePassword() {
             help="10 words or fewer."
             :error="fieldErrors.specialization"
           >
-            <UInput
+            <USelectMenu
               v-model="form.specialization"
+              :items="specializationItems"
+              create-item
+              placeholder="Choose a specialization"
               class="w-full"
+              @create="addSpecialization"
             />
           </UFormField> 
           <UFormField
             label="Academic degree"
             name="academicDegree"
+            help="Your highest degree only."
             :error="fieldErrors.academicDegree"
           >
-            <UInput
+            <USelectMenu
               v-model="form.academicDegree"
+              :items="degreeItems"
+              create-item
+              placeholder="Choose your highest degree"
               class="w-full"
+              @create="addDegree"
             />
           </UFormField>
           <UFormField
