@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { sanitizeJournalForAuthor, toAuthorReviewerView } from '../server/utils/submissions'
+import { sanitizeJournalForAuthor, sanitizeVersionForAuthor, toAuthorReviewerView } from '../server/utils/submissions'
 
 test('toAuthorReviewerView removes reviewer identity and confidential fields', () => {
   const submittedAt = new Date('2026-06-26T12:00:00.000Z')
@@ -85,4 +85,25 @@ test('sanitizeJournalForAuthor strips the acting reviewer id from changeRequests
   assert.equal(Object.hasOwn(request, 'reviewer_id'), false)
   assert.equal(request.field, 'title')
   assert.equal(request.suggested_change, 'New title')
+})
+
+test('sanitizeJournalForAuthor drops ratings, editor notes and storage keys (allow-list)', () => {
+  const sanitized = sanitizeJournalForAuthor({
+    id: 'j', title: 'T', userId: 'u', journalUrl: 'blob/key', reviewersRatings: [5],
+    totalRatings: 5, ratingPercentage: 90, approvalComments: ['ok'], managingEditorNotice: 'n',
+    approvedBy: 'editor-id', declinedBy: 'x', createdBy: 'c', updatedBy: 'u2', searchVector: 'v'
+  }) as Record<string, unknown>
+  for (const key of ['journalUrl', 'reviewersRatings', 'totalRatings', 'ratingPercentage', 'approvalComments',
+    'managingEditorNotice', 'approvedBy', 'declinedBy', 'createdBy', 'updatedBy', 'searchVector']) {
+    assert.equal(key in sanitized, false, key)
+  }
+  assert.equal(sanitized.userId, 'u')
+  assert.equal(sanitized.hasManuscriptFile, true)
+})
+
+test('sanitizeVersionForAuthor hides the storage key and change requests', () => {
+  const v = sanitizeVersionForAuthor({ id: 'v', versionNumber: 2, journalUrl: 'blob/key', changeRequests: [{ reviewer_id: 'r' }] }) as Record<string, unknown>
+  assert.equal('journalUrl' in v, false)
+  assert.equal('changeRequests' in v, false)
+  assert.equal(v.hasFile, true)
 })

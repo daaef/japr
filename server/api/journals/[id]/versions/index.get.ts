@@ -1,6 +1,7 @@
 import { getRouterParam } from 'h3'
 import { requireSession } from '#server/utils/session'
-import { assertVersionAccess, listJournalVersions } from '#server/services/versions'
+import { assertVersionAccess, listJournalVersions, seesVersionInternals } from '#server/services/versions'
+import { sanitizeVersionForAuthor } from '#server/utils/submissions'
 
 export default defineEventHandler(async (event) => {
   const session = await requireSession(event)
@@ -13,5 +14,8 @@ export default defineEventHandler(async (event) => {
   await assertVersionAccess(session.user.id, journalId)
   const versions = await listJournalVersions(journalId)
 
-  return { versions }
+  if (await seesVersionInternals(session.user.id)) {
+    return { versions }
+  }
+  return { versions: versions.map(sanitizeVersionForAuthor) }
 })

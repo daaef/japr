@@ -70,8 +70,9 @@ test('projectJournalForViewer("owner") anonymizes reviewers and scrubs changeReq
   assert.deepEqual(projected.reviewers, [{ id: 'Reviewer 1' }, { id: 'Reviewer 2' }])
   const [request] = projected.changeRequests as Array<Record<string, unknown>>
   assert.equal(Object.hasOwn(request, 'reviewer_id'), false)
-  // owner keeps internal metadata other than reviewer identity — not a public projection
-  assert.equal(Object.hasOwn(projected, 'createdBy'), true)
+  // owner view is an allow-list (sign-off fix 2): internal metadata stays on the server
+  assert.equal(Object.hasOwn(projected, 'createdBy'), false)
+  assert.equal(Object.hasOwn(projected, 'reviewersRatings'), false)
 })
 
 test('projectJournalForViewer("reviewer") strips co-reviewer identities and ratings', () => {

@@ -1,7 +1,7 @@
 import { getRouterParam } from 'h3'
 import { db } from '#server/db/client'
 import { requireSession } from '#server/utils/session'
-import { assertVersionAccess } from '#server/services/versions'
+import { assertVersionAccess, seesVersionInternals } from '#server/services/versions'
 
 export default defineEventHandler(async (event) => {
   const session = await requireSession(event)
@@ -34,5 +34,10 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Version not found.' })
   }
 
-  return { version }
+  if (await seesVersionInternals(session.user.id)) {
+    return { version }
+  }
+  // Authors and reviewers: no storage key; downloads go through the authorised route.
+  const { journalUrl, ...visible } = version
+  return { version: { ...visible, hasFile: Boolean(journalUrl) } }
 })

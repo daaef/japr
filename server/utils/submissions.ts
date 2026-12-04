@@ -39,8 +39,31 @@ export function toAuthorReviewerView<T extends AuthorReviewerSource>(
   }
 }
 
+// Allow-list (sign-off fix 2): only fields the author wrote or needs to follow their
+// submission. Everything else on the row (ratings, approval comments, managing-editor
+// notices, approvedBy/declinedBy, storage key, search index) stays on the server.
+const AUTHOR_JOURNAL_FIELDS = [
+  'id', 'title', 'author', 'slug', 'description', 'abstract', 'coverImage', 'isActive',
+  'journalFormat', 'journalLanguage', 'approvalStatus', 'currentReviewRound',
+  'editorDecisionDate', 'editorDecisionComment', 'metaTitle', 'metaKeywords',
+  'metaDescription', 'institution', 'country', 'license', 'userId', 'categoryId',
+  'subCategoryId', 'subSubCategoryId', 'approvedAt', 'publishedAt', 'accept', 'agree',
+  'isDraft', 'createdAt', 'updatedAt'
+] as const
+
+type AuthorJournalField = (typeof AUTHOR_JOURNAL_FIELDS)[number]
+
+function pickFields<T extends object, K extends string>(source: T, keys: readonly K[]) {
+  const out: Partial<Record<K, unknown>> = {}
+  for (const key of keys) {
+    if (key in source) out[key] = (source as Record<string, unknown>)[key]
+  }
+  return out as Pick<T, Extract<keyof T, K>>
+}
+
 export function sanitizeJournalForAuthor<T extends { reviewers?: unknown, changeRequests?: unknown, journalUrl?: unknown }>(journal: T) {
-  const { journalUrl, ...rest } = journal
+  const { journalUrl } = journal
+  const rest = pickFields(journal, AUTHOR_JOURNAL_FIELDS as readonly AuthorJournalField[])
   const reviewerLabels = Array.isArray(journal.reviewers)
     ? journal.reviewers.map((_, index) => ({ id: `Reviewer ${index + 1}` }))
     : []
@@ -64,6 +87,15 @@ export function sanitizeJournalForAuthor<T extends { reviewers?: unknown, change
     // The raw storage key never leaves the server for non-editors; the owner UI only
     // needs to know a file exists to render the (separately authz'd) download button.
     hasManuscriptFile: Boolean(journalUrl)
+  }
+}
+
+// Version rows carry the file's storage key and raw change requests; the author's
+// history list only needs these fields plus whether a file exists.
+export function sanitizeVersionForAuthor<T extends { journalUrl?: unknown }>(version: T) {
+  return {
+    ...pickFields(version, ['id', 'versionNumber', 'title', 'abstract', 'changesSummary', 'status', 'createdAt'] as const),
+    hasFile: Boolean(version.journalUrl)
   }
 }
 
@@ -136,7 +168,7 @@ export async function getAuthorSubmissionDetails(id: string) {
 
   return {
     journal: sanitizeJournalForAuthor(details.journal),
-    versions: details.versions,
+    versions: details.versions.map(sanitizeVersionForAuthor),
     reviewers: details.reviewers.map(toAuthorReviewerView)
   }
 }

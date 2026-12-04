@@ -46,6 +46,12 @@ export async function assertVersionAccess(userId: string, journalId: string) {
   throw createError({ statusCode: 403, statusMessage: 'Access denied.' })
 }
 
+/** Editors/admin see full version rows; authors and reviewers get sanitizeVersionForAuthor. */
+export async function seesVersionInternals(userId: string) {
+  const roleNames = (await getUserRoles(userId)).map(role => role.name)
+  return roleNames.includes('admin') || roleNames.some(isEditorRole)
+}
+
 /**
  * Write access: owner or editors/admin only. Reverting a version mutates
  * journals.title/abstract/description, so a reviewer's read-only access to

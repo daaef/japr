@@ -17,7 +17,8 @@ const { data, pending, error, refresh } = await useFetch<{
     title: string
     abstract: string | null
     content: string
-    journalUrl: string | null
+    journalUrl?: string | null
+    hasFile?: boolean
     changesSummary: string | null
     status: string
     createdAt: string
@@ -49,7 +50,7 @@ const previewOpen = ref(false)
           Compare versions
         </UButton>
         <UButton
-          v-if="data?.version.journalUrl"
+          v-if="(data?.version.journalUrl || data?.version.hasFile)"
           color="info"
           variant="outline"
           @click="previewOpen = true"
@@ -57,7 +58,7 @@ const previewOpen = ref(false)
           Preview manuscript file
         </UButton>
         <UButton
-          v-if="data?.version.journalUrl"
+          v-if="(data?.version.journalUrl || data?.version.hasFile)"
           :to="`/api/journals/${journalId}/versions/${versionId}/download`"
           color="success"
           variant="outline"
@@ -92,7 +93,7 @@ const previewOpen = ref(false)
     </UCard>
 
     <DocumentPreview
-      v-if="journalData?.journal.id && data?.version.journalUrl"
+      v-if="journalData?.journal.id && (data?.version.journalUrl || data?.version.hasFile)"
       v-model:open="previewOpen"
       :uuid="journalData.journal.id"
       :title="data.version.title"
