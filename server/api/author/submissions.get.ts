@@ -6,7 +6,22 @@ import { requireAuthor } from '#server/utils/permissions'
 export default defineEventHandler(async (event) => {
   const session = await requireAuthor(event)
 
+  // Allow-list (sign-off fix 2): the journal row also holds reviewer identities, ratings,
+  // change requests and storage keys. Authors must never receive those, even unseen.
   const journals = await db.query.journals.findMany({
+    columns: {
+      id: true,
+      slug: true,
+      title: true,
+      abstract: true,
+      approvalStatus: true,
+      categoryId: true,
+      country: true,
+      editorDecisionComment: true,
+      currentReviewRound: true,
+      createdAt: true,
+      updatedAt: true
+    },
     where: (table, { eq }) => eq(table.userId, session.user.id),
     orderBy: (table) => [desc(table.updatedAt)]
   })
@@ -25,8 +40,9 @@ export default defineEventHandler(async (event) => {
       ))
     ])
 
+    const { currentReviewRound: _round, ...visible } = journal
     return {
-      ...journal,
+      ...visible,
       categoryName: category?.name ?? null,
       reviewerCount: reviewerCountRows[0]?.value ?? 0
     }
