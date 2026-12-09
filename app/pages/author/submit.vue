@@ -582,6 +582,13 @@ const createSubmission = handleSubmit(async (values) => {
 
         <UCard>
           <div class="flex flex-col gap-4">
+            <p
+              v-if="useRuntimeConfig().public.testPhase"
+              class="rounded-lg bg-amber-100 p-3 text-sm text-amber-900"
+            >
+              <strong>Test phase:</strong> please submit a sample or non-confidential document.
+              Manuscripts sent during testing may be seen by the test team and removed before launch.
+            </p>
             <UCheckbox v-model="agreePolicy" label="I agree that I haven't published this article anywhere else" />
 
             <div class="rounded-lg border border-default bg-elevated/50 p-4 text-sm text-toned">

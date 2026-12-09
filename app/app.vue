@@ -44,6 +44,14 @@ useSeoMeta({
 <template>
   <UApp>
     <NuxtLoadingIndicator color="var(--ui-primary)" />
+    <div
+      v-if="config.public.testPhase"
+      role="note"
+      class="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900"
+    >
+      <strong>Test phase.</strong> This site is being tested. Please don't upload confidential or
+      unpublished work you need to protect, and expect some changes before launch.
+    </div>
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>

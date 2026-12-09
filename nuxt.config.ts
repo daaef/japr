@@ -57,7 +57,10 @@ export default defineNuxtConfig({
       // Upload manuscripts straight to Vercel Blob from the browser (bypasses the
       // ~4.5MB serverless body limit). Enable on Vercel with NUXT_PUBLIC_DIRECT_UPLOAD=true
       // alongside STORAGE_DRIVER=blob. Off by default → classic server multipart upload.
-      directUpload: false
+      directUpload: false,
+      // MVP test phase: a notice on every page asking testers not to upload confidential work.
+      // Turn off at launch with NUXT_PUBLIC_TEST_PHASE=false.
+      testPhase: true
     }
   },
 
