@@ -5,6 +5,7 @@ import { db } from '#server/db/client'
 import { accounts, userRoles, users } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { emailSiteUrl, sendAdminCreatedUserEmail } from '#server/utils/email'
+import { adminMaySetPassword } from '#server/utils/adminSetPassword'
 import { createWelcomeLink, WELCOME_LINK_DAYS } from '#server/utils/welcomeLink'
 import { requirePermission } from '#server/utils/permissions'
 import { assertAdminRule } from '#server/utils/adminGuard'
@@ -15,6 +16,15 @@ export default defineEventHandler(async (event) => {
   const session = await requirePermission(event, 'user', 'create')
   const body = await readValidatedBody(event, payload => userCreateSchema.parse(payload))
   await assertAdminRule(event, session.user.id, { roleIds: body.roleIds })
+
+  // Setting someone's password at creation is for automated tests only. On the live site it
+  // would let anyone with user:create sign in as the new person (security review, 2026-12-09).
+  if (body.password && !adminMaySetPassword(process.env)) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'New people set their own password from their welcome email. Leave the password empty and we will email them a link.'
+    })
+  }
 
   // No password given: a random one nobody knows; the person sets theirs from the email link.
   const password = await hashPassword(body.password ?? randomBytes(32).toString('base64url'))
