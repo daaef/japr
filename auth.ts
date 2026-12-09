@@ -188,7 +188,10 @@ export const auth = betterAuth({
             where: (table, { eq }) => eq(table.id, session.userId)
           })
 
-          if (!user) {
+          // "New sign-in" alerts are off unless LOGIN_ALERT_EMAILS=true: one email per sign-in
+          // would use up the test-phase sending limit (Gmail) and is not part of the journal's
+          // workflow (MVP, 2026-12-10).
+          if (!user || process.env.LOGIN_ALERT_EMAILS !== 'true') {
             return
           }
 
