@@ -44,6 +44,8 @@ const regionSeeds: Record<string, string[]> = {
 export async function seedSystemData(database: Database, options?: {
   defaultAdminEmail?: string
   defaultAdminPassword?: string
+  /** Load test accounts and test manuscripts. Defaults to true. */
+  includeDemoData?: boolean
 }) {
   const roleIdMap = new Map<string, string>()
   const permissionIdMap = new Map<string, string>()
@@ -262,7 +264,8 @@ export async function seedSystemData(database: Database, options?: {
     }
   }
 
-  for (const userSeed of defaultUsers) {
+  // One test account per role (shared test password). Demo data only.
+  for (const userSeed of options?.includeDemoData === false ? [] : defaultUsers) {
     let user = await database.query.users.findFirst({
       where: (table, { eq }) => eq(table.email, userSeed.email)
     })
@@ -353,10 +356,13 @@ export async function seedSystemData(database: Database, options?: {
     }
   }
 
-  await seedReviewers(database, roleIdMap)
-  await seedAssociateEditors(database)
-  await seedTestJournals(database)
-  await seedManuscriptFiles(database)
+  // Test accounts and test manuscripts. Off for a real launch database (SEED_DEMO_DATA=false).
+  if (options?.includeDemoData !== false) {
+    await seedReviewers(database, roleIdMap)
+    await seedAssociateEditors(database)
+    await seedTestJournals(database)
+    await seedManuscriptFiles(database)
+  }
 
   for (const role of roleKeys) {
     if (!roleIdMap.has(role)) {
