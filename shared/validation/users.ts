@@ -10,7 +10,8 @@ export const userCreateSchema = z.object({
   email: z.email(),
   country: z.string().trim().optional().nullable(),
   institution: z.string().trim().optional().nullable(),
-  password: z.string().min(8).max(128),
+  // Optional: new people set their own password from the welcome email. Kept for test scripts.
+  password: z.string().min(8).max(128).optional(),
   roleIds: z.array(z.string().uuid()).default([])
 })
 

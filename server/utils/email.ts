@@ -251,14 +251,18 @@ export async function sendWelcomeEmail(to: string, name: string) {
   })
 }
 
-export async function sendAdminCreatedUserEmail(to: string, name: string, password: string, roleLabels: string[] = []) {
-  // Sitting B1-09: say which role they were given and link straight to sign-in.
-  const siteUrl = process.env.NUXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || ''
-  const signInUrl = `${siteUrl}/auth/login`
+/** Base address of the site, used in email links. */
+export function emailSiteUrl() {
+  return process.env.NUXT_PUBLIC_SITE_URL || process.env.BETTER_AUTH_URL || ''
+}
+
+// Never put a password in an email: the new person sets their own through a one-time link
+// (MVP step 2). `setPasswordUrl` comes from createWelcomeLink.
+export async function sendAdminCreatedUserEmail(to: string, name: string, setPasswordUrl: string, roleLabels: string[] = [], linkDays = 7) {
   const roleLine = roleLabels.length
     ? `<p>Your role: <strong>${escapeHtml(roleLabels.join(', '))}</strong></p>`
     : ''
-  return sendEmail({
+  const result = await sendEmail({
     to,
     subject: 'Your JAPR account has been created',
     html: buildBaseEmail(
@@ -266,11 +270,16 @@ export async function sendAdminCreatedUserEmail(to: string, name: string, passwo
       `<p>Hello ${escapeHtml(name)},</p>
        <p>An administrator created a Journal of African Policy Review (JAPR) account for you.</p>
        ${roleLine}
-       <p>Temporary password: <strong>${escapeHtml(password)}</strong></p>
-       <p><a href="${escapeHtml(signInUrl)}" style="display:inline-block;padding:12px 18px;background:#047857;color:#fff;text-decoration:none;border-radius:999px;">Sign in to JAPR</a></p>
-       <p>Please change your password on your Settings page after your first sign-in.</p>`
+       <p>To start, choose your own password:</p>
+       <p><a href="${escapeHtml(setPasswordUrl)}" style="display:inline-block;padding:12px 18px;background:#047857;color:#fff;text-decoration:none;border-radius:999px;">Set your password</a></p>
+       <p>This link works once and expires in ${linkDays} days. If it has expired, use "Forgot password" on the sign-in page, or contact the editorial office.</p>`
     )
   })
+  // Resend reports failures in the result instead of throwing; surface it so the admin is told.
+  if (result && typeof result === 'object' && 'error' in result && result.error) {
+    throw new Error(`Welcome email not sent: ${String((result.error as { message?: string }).message ?? 'unknown error')}`)
+  }
+  return result
 }
 
 export async function sendLoginNotificationEmail(to: string, name: string, ipAddress?: string | null, userAgent?: string | null) {

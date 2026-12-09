@@ -15,7 +15,6 @@ const form = reactive({
   email: '',
   country: '',
   institution: '',
-  password: '',
   roleIds: [] as string[]
 })
 
@@ -55,7 +54,7 @@ async function createUser() {
   errorMessage.value = ''
 
   try {
-    await $fetch('/api/users', {
+    const result = await $fetch<{ emailSent: boolean }>('/api/users', {
       method: 'POST',
       body: {
         ...form,
@@ -69,10 +68,11 @@ async function createUser() {
     form.email = ''
     form.country = ''
     form.institution = ''
-    form.password = ''
     form.roleIds = []
     await refresh()
-    message.value = 'User created.'
+    message.value = result.emailSent
+      ? 'User created. We emailed them a link to set their own password.'
+      : 'User created, but we couldn\'t send their welcome email. Ask them to use "Forgot password" on the sign-in page to set a password.'
   } catch (error) {
     errorMessage.value = extractApiErrorMessage(error, 'Unable to create user.')
   } finally {
@@ -125,17 +125,9 @@ async function createUser() {
               class="w-full"
             />
           </UFormField>
-          <UFormField
-            label="Password"
-            name="password"
-          >
-            <UInput
-              v-model="form.password"
-              type="password"
-              placeholder="Password"
-              class="w-full"
-            />
-          </UFormField>
+          <p class="text-sm text-muted">
+            The new person will receive an email with a link to set their own password.
+          </p>
           <UFormField
             label="Country"
             name="country"

@@ -1,10 +1,11 @@
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { hashPassword } from 'better-auth/crypto'
 import { readValidatedBody } from 'h3'
 import { db } from '#server/db/client'
 import { accounts, userRoles, users } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
-import { sendAdminCreatedUserEmail } from '#server/utils/email'
+import { emailSiteUrl, sendAdminCreatedUserEmail } from '#server/utils/email'
+import { createWelcomeLink, WELCOME_LINK_DAYS } from '#server/utils/welcomeLink'
 import { requirePermission } from '#server/utils/permissions'
 import { assertAdminRule } from '#server/utils/adminGuard'
 import { userCreateSchema } from '#shared/validation/users'
@@ -15,7 +16,8 @@ export default defineEventHandler(async (event) => {
   const body = await readValidatedBody(event, payload => userCreateSchema.parse(payload))
   await assertAdminRule(event, session.user.id, { roleIds: body.roleIds })
 
-  const password = await hashPassword(body.password)
+  // No password given: a random one nobody knows; the person sets theirs from the email link.
+  const password = await hashPassword(body.password ?? randomBytes(32).toString('base64url'))
 
   // users/accounts/userRoles commit together (B7) — a crash mid-sequence must not leave a
   // user row with no credential row (unable to log in) or missing roles (unable to do
@@ -68,14 +70,17 @@ export default defineEventHandler(async (event) => {
     }
   })
 
+  let emailSent = false
   try {
     const assignedRoles = body.roleIds.length
       ? await db.query.roles.findMany({ where: (table, { inArray }) => inArray(table.id, body.roleIds), columns: { name: true } })
       : []
-    await sendAdminCreatedUserEmail(user.email, user.fullname, body.password, assignedRoles.map(role => roleDisplayName(role.name)))
+    const setPasswordUrl = await createWelcomeLink(user.id, emailSiteUrl())
+    await sendAdminCreatedUserEmail(user.email, user.fullname, setPasswordUrl, assignedRoles.map(role => roleDisplayName(role.name)), WELCOME_LINK_DAYS)
+    emailSent = true
   } catch (error) {
     console.error('Failed to send admin-created user email:', error)
   }
 
-  return { user }
+  return { user, emailSent }
 })
