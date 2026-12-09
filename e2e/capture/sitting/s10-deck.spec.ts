@@ -1,6 +1,6 @@
 import { test } from '@playwright/test'
 import { join } from 'node:path'
-import type { Page } from '@playwright/test'
+import type { Browser, Page } from '@playwright/test'
 import { openAs, ROOT, type Who } from './lib'
 
 const OUT = join(ROOT, 'docs/signoff/deck-shots')
@@ -28,12 +28,7 @@ async function snap(page: Page, name: string, full = false) {
   notes.push(`${name}: saved at ${page.url().replace(/^https?:\/\/[^/]+/, '')}`)
 }
 
-async function firstHref(page: Page, re: RegExp) {
-  const hrefs = await page.locator('a[href]').evaluateAll(as => as.map(a => (a as HTMLAnchorElement).getAttribute('href') || ''))
-  return hrefs.find(h => re.test(h))
-}
-
-async function withRole(browser: any, who: Who, fn: (p: Page) => Promise<void>) {
+async function withRole(browser: Browser, who: Who, fn: (p: Page) => Promise<void>) {
   const { ctx, page } = await openAs(browser, who)
   try { await fn(page) } catch (e) { notes.push(`${String(who)}: ERROR ${(e as Error).message.split('\n')[0]}`) } finally { await ctx.close() }
 }
