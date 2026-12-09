@@ -41,3 +41,15 @@ test('labels never show underscores or code-style values', () => {
   assert.equal(auditActionLabel('manuscript_approved_for_publication'), 'Manuscript approved for publication')
   assert.equal(humanize('in-progress'), 'In progress')
 })
+
+test('permission names read as plain actions', async () => {
+  const { permissionLabel } = await import('../app/utils/displayLabels')
+  assert.equal(permissionLabel('final-approve-manuscript'), 'Give final approval')
+  assert.equal(permissionLabel('some-new-thing'), 'Some new thing')
+})
+
+test('manuscript counts are singular or plural, never "manuscript(s)"', async () => {
+  const { manuscriptCount } = await import('../app/utils/displayLabels')
+  assert.equal(manuscriptCount(1, 'is', 'are'), '1 manuscript is')
+  assert.equal(manuscriptCount(3, 'is', 'are'), '3 manuscripts are')
+})

@@ -29,7 +29,7 @@ const message = ref('')
 usePageHeading().value = role.value ? `${role.value.name} Permissions` : 'Role Permissions'
 
 const permissionItems = computed(() => (permissionsData.value?.permissions ?? []).map(permission => ({
-  label: permission.name,
+  label: permissionLabel(permission.name),
   description: `${permission.resource} · ${permission.action}`,
   value: permission.id
 })))

@@ -95,3 +95,48 @@ const RECOMMENDATION_LABELS: Record<string, string> = {
 export function recommendationLabel(value: string): string {
   return RECOMMENDATION_LABELS[value] ?? humanize(value)
 }
+
+// Names from shared/constants/permissions.ts, as an administrator reads them on the Roles page.
+const PERMISSION_LABELS: Record<string, string> = {
+  'superadmin': 'Full access',
+  'create-users': 'Create accounts',
+  'edit-users': 'Edit accounts',
+  'delete-users': 'Suspend or delete accounts',
+  'submit-manuscript': 'Submit manuscripts',
+  'edit-own-manuscript': 'Edit own manuscripts',
+  'upload-revision': 'Upload revisions',
+  'assign-reviewers': 'Invite reviewers',
+  'manage-review-process': 'Manage peer review',
+  'request-revisions': 'Request revisions',
+  'coordinate-reviews': 'Coordinate reviews',
+  'review-manuscript': 'Review manuscripts',
+  'provide-feedback': 'Give feedback to authors',
+  'send-approval-notice': 'Send approval notices',
+  'send-decline-notice': 'Send decline notices',
+  'final-approve-manuscript': 'Give final approval',
+  'final-reject-manuscript': 'Give final rejection',
+  'publish-manuscript': 'Publish manuscripts',
+  'copy-edit-manuscript': 'Copy-edit manuscripts',
+  'final-edit-manuscript': 'Final editing',
+  'prepare-for-publication': 'Prepare for publication',
+  'read-public-journals': 'Read published articles',
+  'read-notifications': 'Read notifications',
+  'read-categories': 'See subject categories',
+  'send-ping': 'Send reminders',
+  'manage-editorial-board': 'Manage the editorial board',
+  'view-manuscript-queues': 'See manuscript queues',
+  'manage-roles': 'Manage roles',
+  'manage-categories': 'Manage subject categories',
+  'view-audit-log': 'View the activity log',
+  'manage-site-settings': 'Manage site settings',
+  'manage-manuscript-records': 'Manage all manuscript records'
+}
+
+export function permissionLabel(name: string): string {
+  return PERMISSION_LABELS[name] ?? humanize(name)
+}
+
+/** "1 manuscript has" / "3 manuscripts have" — no "manuscript(s)". */
+export function manuscriptCount(count: number, singularVerb: string, pluralVerb: string): string {
+  return count === 1 ? `1 manuscript ${singularVerb}` : `${count} manuscripts ${pluralVerb}`
+}

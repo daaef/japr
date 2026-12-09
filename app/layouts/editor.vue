@@ -379,7 +379,7 @@ const notificationsGroup = useSidebarGroup(['/editor/notifications'])
             <NuxtLink
               to="/admin"
               class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
-              :class="dashboardLinkClassDark('/admin')"
+              :class="dashboardLinkClassDark('/admin', true)"
             >
               <UIcon name="i-lucide-layout-grid" class="text-xl" />
               <span>Site overview</span>

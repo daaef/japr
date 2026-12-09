@@ -152,7 +152,7 @@ const summary = computed(() => summaryData.value.summary)
               {{ summary.changesRequested }}
             </p>
             <p class="text-[11px] text-muted">
-              Revision Req.
+              Revisions requested
             </p>
           </div>
         </div>
@@ -180,7 +180,7 @@ const summary = computed(() => summaryData.value.summary)
             Managing Editor Actions Required
           </h4>
           <p class="text-sm text-secondary-900">
-            {{ summary.readyForNotice }} manuscript(s) have completed peer review and are ready for approval, revision, or decline notice.
+            {{ manuscriptCount(summary.readyForNotice, 'has', 'have') }} completed peer review, ready for approval, revision, or a decline notice.
           </p>
         </div>
         <UButton to="/editor/ready-for-notice" color="primary" class="shrink-0">
@@ -197,7 +197,7 @@ const summary = computed(() => summaryData.value.summary)
             Approve for Publication
           </h4>
           <p class="text-sm text-primary-900">
-            {{ summary.approved }} manuscript(s) approved by the managing editor are awaiting your publication approval.
+            {{ manuscriptCount(summary.approved, 'approved by the managing editor is', 'approved by the managing editor are') }} awaiting your publication approval.
           </p>
         </div>
         <UButton to="/editor/approved" color="primary" class="shrink-0">
@@ -214,7 +214,7 @@ const summary = computed(() => summaryData.value.summary)
             Copy Desk Ready to Publish
           </h4>
           <p class="text-sm text-success-900">
-            {{ summary.copyDesk }} manuscript(s) have been handed off and are ready to be marked published.
+            {{ manuscriptCount(summary.copyDesk, 'has', 'have') }} been handed off, ready to be marked published.
           </p>
         </div>
         <UButton to="/copy-desk" color="success" class="shrink-0">
@@ -231,7 +231,7 @@ const summary = computed(() => summaryData.value.summary)
             Documents Pending Review
           </h4>
           <p class="text-sm text-warning-900">
-            {{ summary.pendingQueue }} manuscript(s) are awaiting review.
+            {{ manuscriptCount(summary.pendingQueue, 'is', 'are') }} awaiting review.
           </p>
         </div>
         <UButton to="/editor/submissions" color="warning" class="shrink-0">
@@ -248,7 +248,7 @@ const summary = computed(() => summaryData.value.summary)
             Manuscripts Waiting for Reviewer Assignment
           </h4>
           <p class="text-sm text-info-900">
-            {{ summary.inProgress }} manuscript(s) have been sent to peer review and need reviewers assigned.
+            {{ manuscriptCount(summary.inProgress, 'has', 'have') }} been sent to peer review, waiting for reviewers to be assigned.
           </p>
         </div>
         <UButton to="/editor/in-progress" color="info" class="shrink-0">
@@ -265,7 +265,7 @@ const summary = computed(() => summaryData.value.summary)
             Manuscripts Under Peer Review
           </h4>
           <p class="text-sm text-primary-900">
-            {{ summary.underPeerReview }} manuscript(s) are currently under peer review.
+            {{ manuscriptCount(summary.underPeerReview, 'is', 'are') }} currently under peer review.
           </p>
         </div>
         <UButton to="/editor/under-peer-review" color="primary" class="shrink-0">

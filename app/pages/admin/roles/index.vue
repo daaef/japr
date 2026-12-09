@@ -153,7 +153,7 @@ async function createRole() {
               color="neutral"
               variant="subtle"
             >
-              {{ permission.permissionName }}
+              {{ permissionLabel(permission.permissionName) }}
             </UBadge>
           </div>
           <div class="mt-4 pt-3 border-t border-stone-100 flex gap-2">
