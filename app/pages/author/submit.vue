@@ -23,7 +23,10 @@ const languages = ['American English', 'British English', 'French']
 const optionalUuidField = z.union([z.literal(''), z.string().uuid()]).optional()
 
 const submitFormSchema = journalCreateSchema
-  .omit({ description: true, journalUrl: true, journalFormat: true, agree: true, accept: true })
+  // The three consent ticks live outside the form (agreePolicy / agreeCopyright / review policy)
+  // and are enforced by canSubmit and the server; leaving one in here makes the form fail
+  // silently on a field it doesn't have.
+  .omit({ description: true, journalUrl: true, journalFormat: true, agree: true, accept: true, copyrightAccepted: true })
   .extend({
     // Required on this form even though the shared (server-facing) schema treats them
     // as optional — other journalCreateSchema consumers don't need the same strictness.
