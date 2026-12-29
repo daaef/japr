@@ -62,6 +62,7 @@ export async function waitForEmail(
     intervalMs?: number
   }
 ): Promise<{ id: number, subject: string, html: string, text: string }> {
+  if (process.env.E2E_MAIL === 'local') return waitForLocalEmail(opts)
   const timeout = opts.timeoutMs ?? 30_000
   const interval = opts.intervalMs ?? 3_000
   const after = opts.after ?? new Date(Date.now() - 60_000)
@@ -138,4 +139,33 @@ export async function cleanInbox(): Promise<void> {
     method: 'PATCH',
     headers: headers()
   })
+}
+
+/**
+ * E2E_MAIL=local: read emails the app saved to disk (EMAIL_TRANSPORT=local, LOCAL_MAIL_DIR)
+ * instead of Mailtrap, so test runs cost no sending quota.
+ */
+async function waitForLocalEmail(
+  opts: { to: string, subjectContains?: string, after?: Date, timeoutMs?: number, intervalMs?: number }
+): Promise<{ id: number, subject: string, html: string, text: string }> {
+  const { readdir, readFile } = await import('node:fs/promises')
+  const { join, resolve } = await import('node:path')
+  const dir = resolve(process.cwd(), process.env.LOCAL_MAIL_DIR ?? '.data/mail')
+  const timeout = opts.timeoutMs ?? 30_000
+  const after = opts.after ?? new Date(Date.now() - 60_000)
+  const deadline = Date.now() + timeout
+  while (Date.now() < deadline) {
+    const files = (await readdir(dir).catch(() => [] as string[])).filter(f => f.endsWith('.json')).sort().reverse()
+    for (const f of files) {
+      const m = JSON.parse(await readFile(join(dir, f), 'utf8')) as { to: string | string[], subject: string, html: string, text?: string, createdAt: string }
+      const to = (Array.isArray(m.to) ? m.to : [m.to]).join(',').toLowerCase()
+      if (to.includes(opts.to.toLowerCase())
+        && (!opts.subjectContains || m.subject.toLowerCase().includes(opts.subjectContains.toLowerCase()))
+        && new Date(m.createdAt) > after) {
+        return { id: 0, subject: m.subject, html: m.html, text: m.text ?? '' }
+      }
+    }
+    await new Promise(r => setTimeout(r, opts.intervalMs ?? 1_000))
+  }
+  throw new Error(`Timed out waiting for local email to="${opts.to}" subject~="${opts.subjectContains ?? '*'}"`)
 }

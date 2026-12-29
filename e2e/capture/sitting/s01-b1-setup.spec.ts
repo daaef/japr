@@ -86,7 +86,7 @@ test('B1 admin creates new people', async ({ browser }) => {
       let u = created.users.find(x => x.email === email)
       if (!u) {
         via = 'API (form role checkbox not found or form failed)'
-        const r = await api(page, 'POST', '/api/users', { fullname, username, email, password: pw(username), institution: 'Sitting University', roleIds: [S.roles[n.role]] })
+        const r = await api(page, 'POST', '/api/users', { fullname, username, email, password: pw(username), institution: 'Sitting University', roleIds: [S.roles[n.role]], isTestAccount: true })
         if (r.status >= 300) { (notes[n.step] ??= []).push(`${n.key}: create failed ${r.status} ${msg(r.body)}`); continue }
         created = (await api(page, 'GET', '/api/users')).body as typeof created
         u = created.users.find(x => x.email === email)

@@ -16,13 +16,17 @@ import { env } from '../../helpers/env'
 import { login, savedStatePath } from '../../helpers/auth'
 
 export const ROOT = resolve(process.cwd())
-export const SHOTS = join(ROOT, 'docs/signoff/shots')
-const RESULTS = join(ROOT, 'e2e-results/sitting/sitting-results.json')
-const STATE = join(ROOT, 'e2e-results/sitting/sitting-state.json')
-const PROGRESS = join(ROOT, 'docs/signoff/SITTING-2026-12-04-progress.md')
+// E2E_RUN=<name> keeps a run's screenshots, results and state apart (e.g. the MVP run-through);
+// without it the paths are the 4 Dec sign-off sitting's, unchanged.
+const RUN = process.env.E2E_RUN
+export const SHOTS = RUN ? join(ROOT, `docs/signoff/runs/${RUN}/shots`) : join(ROOT, 'docs/signoff/shots')
+const RESULTS = RUN ? join(ROOT, `e2e-results/runs/${RUN}/results.json`) : join(ROOT, 'e2e-results/sitting/sitting-results.json')
+const STATE = RUN ? join(ROOT, `e2e-results/runs/${RUN}/state.json`) : join(ROOT, 'e2e-results/sitting/sitting-state.json')
+const PROGRESS = RUN ? join(ROOT, `docs/signoff/runs/${RUN}/progress.md`) : join(ROOT, 'docs/signoff/SITTING-2026-12-04-progress.md')
 
 mkdirSync(SHOTS, { recursive: true })
 mkdirSync(dirname(RESULTS), { recursive: true })
+mkdirSync(dirname(PROGRESS), { recursive: true })
 
 export type Status = 'pass' | 'fail' | 'blocked' | 'held' | 'awaiting'
 interface Row { id: string, status: Status, note: string, shot: boolean, at: string }
