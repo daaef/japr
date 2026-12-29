@@ -240,7 +240,9 @@ export default defineEventHandler(async (event) => {
 
 
 
-  return { user: updated[0] }
+  // Never send the stored password hash to the browser.
+  const { passwordHash: _passwordHash, ...safeUser } = updated[0]!
+  return { user: safeUser }
 
 })
 

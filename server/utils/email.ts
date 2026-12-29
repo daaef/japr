@@ -45,7 +45,12 @@ function getSmtpTransport() {
     port: Number(process.env.SMTP_PORT ?? 587),
     // true only for implicit TLS on port 465; STARTTLS ports (587/2525) use false.
     secure: process.env.SMTP_SECURE === 'true',
-    auth: { user, pass }
+    auth: { user, pass },
+    // Give up quickly on a mail server that doesn't answer (wrong port/host), so the page
+    // shows "we couldn't send your email" instead of spinning. Defaults are minutes long.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000
   })
 
   return smtpTransport

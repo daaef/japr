@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   await requireAnyPermission(event, [['user', 'create'], ['user', 'update'], ['user', 'delete']])
 
   const [userRows, roleRows] = await Promise.all([
-    db.query.users.findMany(),
+    db.query.users.findMany({ columns: { passwordHash: false } }),
     db
       .select({
         userId: userRoles.userId,

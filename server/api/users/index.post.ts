@@ -93,5 +93,7 @@ export default defineEventHandler(async (event) => {
     console.error('Failed to send admin-created user email:', error)
   }
 
-  return { user, emailSent }
+  // Never send the stored password hash to the browser.
+  const { passwordHash: _passwordHash, ...safeUser } = user
+  return { user: safeUser, emailSent }
 })

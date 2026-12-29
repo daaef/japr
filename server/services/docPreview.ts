@@ -3,6 +3,17 @@ import { promisify } from 'node:util'
 import { extname } from 'node:path'
 import mammoth from 'mammoth'
 
+// Text we put into the preview page (manuscript title, viewer email) is escaped so it
+// can never become HTML or a script (security fix, 2026-12-29).
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('\'', '&#39;')
+}
+
 const execAsync = promisify(exec)
 
 /**
@@ -58,7 +69,7 @@ export function injectWatermark(html: string, userEmail: string): string {
       white-space: nowrap;
       font-family: Arial, sans-serif;
     ">
-      ${userEmail} - ${new Date().toISOString().split('T')[0]}
+      ${escapeHtml(userEmail)} - ${new Date().toISOString().split('T')[0]}
     </div>
   `
 
@@ -110,7 +121,7 @@ export function wrapHtmlDocument(html: string, title: string): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
+  <title>${escapeHtml(title)}</title>
   <style>
     body {
       font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
