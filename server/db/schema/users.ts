@@ -32,6 +32,8 @@ export const users = pgTable('users', {
   lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
   isFirstLogin: boolean('is_first_login').notNull().default(true),
   isActive: boolean('is_active').notNull().default(true),
+  // Test accounts can be deleted with everything they own (admin "Clean up test accounts").
+  isTestAccount: boolean('is_test_account').notNull().default(false),
 
   regionalExpertise: jsonb('regional_expertise').$type<string[]>().default([]),
   researchInterests: jsonb('research_interests').$type<string[]>().default([]),

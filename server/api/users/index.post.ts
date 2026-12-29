@@ -43,7 +43,8 @@ export default defineEventHandler(async (event) => {
       passwordHash: password,
       country: body.country ?? null,
       institution: body.institution ?? null,
-      isActive: true
+      isActive: true,
+      isTestAccount: body.isTestAccount ?? false
     }).returning()
 
     const createdUser = inserted[0]!

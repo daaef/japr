@@ -134,6 +134,7 @@ export async function seedAssociateEditors(database: Database) {
       const now = new Date()
       const inserted = await database.insert(users).values({
         name: editor.fullname,
+        isTestAccount: true, // demo account: removable via "Clean up test accounts"
         fullname: editor.fullname,
         username: editor.username,
         email: editor.email,

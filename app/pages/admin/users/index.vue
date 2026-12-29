@@ -15,7 +15,8 @@ const form = reactive({
   email: '',
   country: '',
   institution: '',
-  roleIds: [] as string[]
+  roleIds: [] as string[],
+  isTestAccount: false
 })
 
 const { data: usersData, refresh } = await useFetch<{
@@ -24,6 +25,7 @@ const { data: usersData, refresh } = await useFetch<{
     fullname: string
     email: string
     isActive: boolean
+    isTestAccount: boolean
     assignments: Array<{ roleId: string, roleName: string }>
   }>
 }>('/api/users', {
@@ -69,6 +71,8 @@ async function createUser() {
     form.country = ''
     form.institution = ''
     form.roleIds = []
+    form.isTestAccount = false
+    await refreshTestCount()
     await refresh()
     message.value = result.emailSent
       ? 'User created. We emailed them a link to set their own password.'
@@ -77,6 +81,43 @@ async function createUser() {
     errorMessage.value = extractApiErrorMessage(error, 'Unable to create user.')
   } finally {
     loading.value = false
+  }
+}
+
+// ---- Deleting accounts ----
+const { data: currentUser } = useCurrentUser()
+const myId = computed(() => currentUser.value?.user?.id)
+const isTest = (u: { isTestAccount: boolean }) => u.isTestAccount === true
+
+const { data: testData, refresh: refreshTestCount } = await useFetch<{ count: number }>('/api/admin/test-accounts', {
+  default: () => ({ count: 0 })
+})
+
+type Pending = { kind: 'one', id: string, name: string, test: boolean } | { kind: 'cleanup' }
+const pending = ref<Pending | null>(null)
+const confirmOpen = computed({ get: () => pending.value !== null, set: (v) => { if (!v) pending.value = null } })
+const deleting = ref(false)
+
+async function confirmDelete() {
+  if (!pending.value) return
+  deleting.value = true
+  message.value = ''
+  errorMessage.value = ''
+  try {
+    if (pending.value.kind === 'one') {
+      await $fetch(`/api/users/${pending.value.id}`, { method: 'DELETE' })
+      message.value = `${pending.value.name}'s account was deleted.`
+    } else {
+      const r = await $fetch<{ deleted: number, skipped: { email: string, reason: string }[] }>('/api/admin/test-accounts', { method: 'DELETE' })
+      message.value = `Deleted ${r.deleted} test ${r.deleted === 1 ? 'account' : 'accounts'}.`
+        + (r.skipped.length ? ` ${r.skipped.length} could not be deleted: ${r.skipped.map(s => `${s.email} (${s.reason})`).join('; ')}` : '')
+    }
+    await Promise.all([refresh(), refreshTestCount()])
+  } catch (error) {
+    errorMessage.value = extractApiErrorMessage(error, 'We couldn\'t delete this account. Please try again.')
+  } finally {
+    deleting.value = false
+    pending.value = null
   }
 }
 </script>
@@ -151,6 +192,13 @@ async function createUser() {
           </UFormField>
         </div>
 
+        <UCheckbox
+          v-model="form.isTestAccount"
+          class="mt-5"
+          label="This is a test account"
+          description="Test accounts can later be deleted together with everything they submitted or reviewed. This can't be changed after the account is created."
+        />
+
         <UFormField
           label="Assign roles"
           name="roleIds"
@@ -194,9 +242,21 @@ async function createUser() {
 
     <UCard>
       <template #header>
-        <h5 class="text-base font-semibold text-highlighted mb-0">
-          Users
-        </h5>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h5 class="text-base font-semibold text-highlighted mb-0">
+            Users
+          </h5>
+          <UButton
+            v-if="testData.count > 0"
+            color="error"
+            variant="outline"
+            size="sm"
+            icon="i-lucide-trash-2"
+            @click="pending = { kind: 'cleanup' }"
+          >
+            Clean up test accounts ({{ testData.count }})
+          </UButton>
+        </div>
       </template>
 
       <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -204,8 +264,15 @@ async function createUser() {
           v-for="user in usersData.users"
           :key="user.id"
         >
-          <div class="mb-3">
+          <div class="mb-3 flex gap-2">
             <JournalStatusBadge :status="user.isActive ? 'active' : 'suspended'" />
+            <UBadge
+              v-if="isTest(user)"
+              color="warning"
+              variant="subtle"
+            >
+              Test account
+            </UBadge>
           </div>
           <h3 class="font-medium text-highlighted">
             <NuxtLink
@@ -237,9 +304,64 @@ async function createUser() {
             >
               Edit
             </UButton>
+            <UButton
+              v-if="user.id !== myId"
+              color="error"
+              variant="ghost"
+              size="xs"
+              @click="pending = { kind: 'one', id: user.id, name: user.fullname, test: isTest(user) }"
+            >
+              Delete
+            </UButton>
           </div>
         </UCard>
       </div>
     </UCard>
+
+    <UModal
+      v-model:open="confirmOpen"
+      :title="pending?.kind === 'cleanup' ? 'Delete all test accounts?' : `Delete ${pending?.kind === 'one' ? pending.name : ''}'s account?`"
+    >
+      <template #body>
+        <p
+          v-if="pending?.kind === 'cleanup'"
+          class="text-sm"
+        >
+          This permanently deletes {{ testData.count }} test {{ testData.count === 1 ? 'account' : 'accounts' }}, together with every manuscript and review they have. Your own account is never included. This can't be undone.
+        </p>
+        <p
+          v-else-if="pending?.kind === 'one' && pending.test"
+          class="text-sm"
+        >
+          This is a test account. Deleting it also deletes every manuscript and review it has. This can't be undone.
+        </p>
+        <p
+          v-else
+          class="text-sm"
+        >
+          This permanently deletes the account. People with manuscripts or reviews on record can't be deleted; suspend them instead. This can't be undone.
+        </p>
+      </template>
+      <template #footer>
+        <div class="flex justify-end gap-2 w-full">
+          <UButton
+            color="neutral"
+            variant="outline"
+            :disabled="deleting"
+            @click="pending = null"
+          >
+            Cancel
+          </UButton>
+          <UButton
+            color="error"
+            :loading="deleting"
+            :disabled="deleting"
+            @click="confirmDelete"
+          >
+            Delete permanently
+          </UButton>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

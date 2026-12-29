@@ -29,6 +29,7 @@ export async function seedReviewers(database: Database, roleIdMap: Map<string, s
       const now = new Date()
       const inserted = await database.insert(users).values({
         name: seed.fullname,
+        isTestAccount: true, // demo account: removable via "Clean up test accounts"
         fullname: seed.fullname,
         username: seed.username,
         email: seed.email,

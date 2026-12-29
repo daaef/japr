@@ -169,6 +169,13 @@
       "when": 1796411436508,
       "tag": "0023_copyright_accepted_at",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798500000000,
+      "tag": "0024_user_is_test_account",
+      "breakpoints": true
     }
   ]
 }

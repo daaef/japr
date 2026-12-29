@@ -275,6 +275,7 @@ export async function seedSystemData(database: Database, options?: {
       const password = await hashPassword(userSeed.password)
       const inserted = await database.insert(users).values({
         name: userSeed.fullname,
+        isTestAccount: true, // demo account: removable via "Clean up test accounts"
         fullname: userSeed.fullname,
         username: userSeed.username,
         email: userSeed.email,
