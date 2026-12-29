@@ -685,6 +685,7 @@ const createSubmission = handleSubmit(async (values) => {
           />
           <iframe
             v-else-if="previewContent?.type === 'html' && previewContent.html"
+            sandbox=""
             :srcdoc="previewContent.html"
             class="h-[60vh] w-full border-0"
             title="Document preview"

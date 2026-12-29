@@ -54,6 +54,7 @@ watch(open, (value) => {
         />
         <iframe
           v-else-if="previewHtml"
+          sandbox=""
           :srcdoc="previewHtml"
           class="w-full border-0 min-h-[70vh]"
           :title="previewTitle"

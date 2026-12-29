@@ -428,7 +428,7 @@ async function submitReview() {
               <div v-if="previewPending" class="flex h-full items-center justify-center text-muted">Loading...</div>
               <div v-else-if="previewError" class="flex h-full items-center justify-center px-4 text-center text-muted">{{ previewError }}</div>
               <iframe v-else-if="previewPdfUrl" :src="previewPdfUrl" class="h-full w-full border-0" :title="previewTitle" />
-              <iframe v-else-if="previewHtml" :srcdoc="previewHtml" class="h-full w-full border-0" :title="previewTitle" />
+              <iframe v-else-if="previewHtml" sandbox="" :srcdoc="previewHtml" class="h-full w-full border-0" :title="previewTitle" />
               <div v-else class="flex h-full items-center justify-center text-muted">Preview not available</div>
             </div>
           </div>
