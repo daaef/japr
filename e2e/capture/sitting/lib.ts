@@ -131,6 +131,8 @@ export async function openAs(browser: Browser, who: Who) {
   const stored = savedStatePath(label)
   const ctx: BrowserContext = await browser.newContext({ baseURL: env.baseUrl, viewport: { width: 1440, height: 900 }, storageState: stored })
   const page = await ctx.newPage()
+  // Local dev server against a remote database is slow; give pages room (E2E_SLOW=1).
+  if (process.env.E2E_SLOW) { page.setDefaultNavigationTimeout(120_000); page.setDefaultTimeout(45_000) }
   const me = async () => {
     const r = await page.request.get('/api/me').catch(() => null)
     return r && r.ok() ? (await r.json()) as { authenticated?: boolean, user?: { id: string, name?: string }, roles?: string[] } : null

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { env } from '../../helpers/env'
-import { waitForEmail } from '../../helpers/mailtrap'
+import { extractLink, waitForEmail } from '../../helpers/mailtrap'
 import { api, as, evidence, loadState, msg, newUser, pw, record, saveState, shot } from './lib'
 
 const S = loadState()
@@ -71,7 +71,8 @@ test('B1 admin creates new people', async ({ browser }) => {
       await page.getByPlaceholder('Full name').fill(fullname)
       await page.getByPlaceholder('Username').fill(username)
       await page.getByPlaceholder('Email').fill(email)
-      await page.getByPlaceholder('Password').fill(pw(username))
+      // No password box any more: the new person sets it from the welcome email (below).
+      await page.getByLabel('This is a test account').check().catch(() => {})
       await page.getByPlaceholder('Institution').fill('Sitting University')
       const roleBox = page.locator('label').filter({ hasText: new RegExp(`^\\s*${n.role.replace(/_/g, '[ _-]?')}\\s*$`, 'i') }).first()
       let via = 'form'
@@ -93,6 +94,25 @@ test('B1 admin creates new people', async ({ browser }) => {
       }
       S.users[n.key] = { email, username, fullname, id: u?.id }
       saveState(S)
+      if (via === 'form' && u) {
+        // Real flow: open the set-password link from the welcome email and choose the password.
+        try {
+          const mail = await waitForEmail({ to: email, subjectContains: 'account has been created', timeoutMs: 30_000 })
+          const link = extractLink(mail.html, '/auth/reset-password')
+          // Signed-out browser, like the new person's own: the page refuses signed-in visitors.
+          const fresh = await page.context().browser()!.newContext()
+          const p2 = await fresh.newPage()
+          await p2.goto(link)
+          await p2.waitForLoadState('networkidle')
+          await p2.locator('input[type="password"]').first().fill(pw(username))
+          await p2.locator('button[type="submit"]').first().click()
+          await p2.waitForURL(/success-reset/, { timeout: 15_000 })
+          await fresh.close()
+          ;(notes[n.step] ??= []).push(`${n.key}: password set from welcome-email link`)
+        } catch (e) {
+          ;(notes[n.step] ??= []).push(`${n.key}: welcome-email password step failed: ${(e as Error).message.slice(0, 120)}`)
+        }
+      }
       const roleNames = u?.assignments.map(a => a.roleName).join(',') ?? '?'
       ;(notes[n.step] ??= []).push(`${n.key} created via ${via}, roles=${roleNames}, role checkbox text="${roleText}"`)
     }

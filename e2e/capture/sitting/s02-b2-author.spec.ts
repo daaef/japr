@@ -53,9 +53,13 @@ test('B2-01..03 register and activate', async ({ page }) => {
   saveState(S)
   }
 
+  // Open the page and let it finish loading first; on a slow server a click before that
+  // reloads the page instead of submitting. Then take the newest code (sign-in attempts resend one).
+  await page.goto(`/auth/activate?email=${encodeURIComponent(a.email)}`)
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByRole('button', { name: 'Send code' })).toBeEnabled()
   const mail = await waitForEmail({ to: a.email, subjectContains: 'activat', after: new Date(Date.now() - 3 * 3600_000), timeoutMs: 90_000 })
   const code = extractActivationCode(mail.text)
-  await page.goto(`/auth/activate?email=${encodeURIComponent(a.email)}`)
   await page.locator('input[placeholder="000000"], input[maxlength="6"]').fill(code)
   await page.getByRole('button', { name: 'Activate account' }).click()
   await page.waitForURL(/\/auth\/login/, { timeout: 30_000 })
@@ -159,7 +163,11 @@ test('B2-05..08 submit M1 and M2', async ({ browser }) => {
       if (await policyButton.isVisible({ timeout: 2_000 }).catch(() => false)) {
         await policyButton.click()
         await page.getByRole('button', { name: 'Accept', exact: true }).click()
+        await expect(page.getByRole('button', { name: 'Accept', exact: true })).toBeHidden()
       }
+      // Copyright and licensing box (added to the form after the 4 Dec sitting).
+      await page.getByLabel('I have read and accept the copyright and licensing terms above').check()
+      await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeEnabled()
       if (which === 'm1') await shot(page, 'B2-08-form')
       await page.getByRole('button', { name: 'Submit', exact: true }).click()
       await page.waitForURL(/\/author\/submissions\/.+/, { timeout: 90_000 })
