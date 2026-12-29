@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import nodemailer, { type Transporter } from 'nodemailer'
 import { Resend } from 'resend'
+import { realRecipients } from './emailRecipients'
 
 export interface AppEmailPayload {
   to: string | string[]
@@ -97,7 +98,14 @@ async function writeLocalEmail(payload: AppEmailPayload) {
   return record
 }
 
-export async function sendEmail(payload: AppEmailPayload) {
+export async function sendEmail(input: AppEmailPayload) {
+  // Never email seeded demo accounts (example.com addresses); see emailRecipients.ts.
+  const to = realRecipients(input.to)
+  if (to.length === 0) {
+    return { skipped: true as const, reason: 'demo-recipient' }
+  }
+  const payload = { ...input, to }
+
   if (emailTransport === 'smtp') {
     return getSmtpTransport().sendMail({
       from: mailFrom,
