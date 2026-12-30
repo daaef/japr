@@ -123,3 +123,8 @@ test('reviewer sees only their own change requests and no editor decision', () =
   const unknown = projectJournalForViewer(journal, 'reviewer') as Record<string, unknown>
   assert.deepEqual(unknown.changeRequests, [])
 })
+
+test('reviewer view carries no author account id (blind review)', () => {
+  const projected = projectJournalForViewer(buildJournal(), 'reviewer', 'me') as Record<string, unknown>
+  assert.equal('userId' in projected, false)
+})

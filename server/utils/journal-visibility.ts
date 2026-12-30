@@ -25,8 +25,9 @@ function anonymizeReviewerList(reviewers: unknown): Array<{ id: string }> {
     : []
 }
 
-// Reviewer allow-list (sign-off fix 2): the author's fields minus the editor's decision.
-const REVIEWER_HIDDEN_FIELDS = ['editorDecisionComment', 'editorDecisionDate', 'approvedAt'] as const
+// Reviewer allow-list (sign-off fix 2): the author's fields minus the editor's decision,
+// and minus the author's account id (blind review; review.vue never reads it).
+const REVIEWER_HIDDEN_FIELDS = ['userId', 'editorDecisionComment', 'editorDecisionDate', 'approvedAt'] as const
 
 /**
  * Reviewer view: no editor notes or decision, no ratings, no storage key, and only the
