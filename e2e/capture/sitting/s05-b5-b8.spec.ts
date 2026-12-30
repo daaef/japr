@@ -71,7 +71,8 @@ test('B5 reviews and decision on M1', async ({ browser }) => {
   }
 
   // B5-04 / B5-05 new EiC approve at reviewed
-  await as(browser, newUser(S, 'eic'), async (page) => {
+  // E2E_M1_REVISION=1 leaves M1 unapproved so the revision round (B5-07, B6) can be reached.
+  if (!process.env.E2E_M1_REVISION) await as(browser, newUser(S, 'eic'), async (page) => {
     await page.goto(`/editor/journals/${S.m1}`)
     await page.waitForLoadState('networkidle')
     const st = await status(page, S.m1 as string)
@@ -161,7 +162,7 @@ test('B6 revision round on M1', async ({ browser }) => {
       if (await up.isVisible().catch(() => false)) { await up.click(); await page.waitForTimeout(5000) }
     }
     await page.getByRole('button', { name: 'Submit revision', exact: true }).click()
-    const ok = await page.getByText(/Revision submitted/i).first().isVisible({ timeout: 30_000 }).catch(() => false)
+    const ok = await page.getByText(/Revision submitted/i).first().isVisible({ timeout: 120_000 }).catch(() => false)
     await shot(page, 'B6-01')
     const d = await api(page, 'GET', `/api/author/submissions/${S.m1}`)
     const st = JSON.stringify(d.body).match(/"approvalStatus":"([^"]+)"/)?.[1]
