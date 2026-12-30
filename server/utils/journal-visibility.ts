@@ -50,14 +50,16 @@ function sanitizeJournalForReviewer<T extends { reviewers?: unknown, reviewersRa
 }
 
 // Columns the public projection must never carry (also the type constraint for callers).
-type PublicExcludedKey = 'reviewers' | 'reviewersRatings' | 'createdBy' | 'updatedBy' | 'approvedBy' | 'declinedBy' | 'searchVector' | 'journalUrl' | 'journalFormat'
+type PublicExcludedKey = 'userId' | 'reviewers' | 'reviewersRatings' | 'createdBy' | 'updatedBy' | 'approvedBy' | 'declinedBy' | 'searchVector' | 'journalUrl' | 'journalFormat'
 
 // Allow-list (sign-off fix 3): the published article's own metadata only. Editor notes,
 // decision comments, change requests, approval data and the storage key never go public.
 const PUBLIC_JOURNAL_FIELDS = [
   'id', 'title', 'author', 'slug', 'description', 'abstract', 'coverImage', 'isActive', 'isDraft',
   'journalLanguage', 'approvalStatus', 'metaTitle', 'metaKeywords', 'metaDescription',
-  'institution', 'country', 'license', 'userId', 'categoryId', 'subCategoryId',
+  // No userId: the public never needs the author's account id; the signed-in author gets
+  // it through the 'owner' projection, which is what [slug].vue's isAuthor check uses.
+  'institution', 'country', 'license', 'categoryId', 'subCategoryId',
   'subSubCategoryId', 'publishedAt', 'createdAt', 'updatedAt'
 ] as const
 

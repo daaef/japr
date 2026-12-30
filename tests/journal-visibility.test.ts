@@ -100,6 +100,14 @@ test('public projection is an allow-list: no editor notes or decision comments (
   }
 })
 
+test('public projection carries no account identifiers (MVP run B8-04)', () => {
+  const projected = projectJournalForViewer(buildJournal(), 'public') as Record<string, unknown>
+  assert.equal('userId' in projected, false)
+  // The signed-in author still gets it, so the page can recognise them.
+  const owner = projectJournalForViewer(buildJournal(), 'owner') as Record<string, unknown>
+  assert.equal(owner.userId, 'author-user-id')
+})
+
 test('reviewer sees only their own change requests and no editor decision', () => {
   const journal = {
     ...buildJournal(),
