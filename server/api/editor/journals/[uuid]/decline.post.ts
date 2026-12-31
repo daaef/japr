@@ -3,7 +3,8 @@ import { readBody } from 'h3'
 import { z } from 'zod'
 import { db } from '#server/db/client'
 import { journals, users } from '#server/db/schema'
-import { assertManuscriptStatus, getCurrentRoundReviewers } from '#server/utils/journalWorkflow'
+import { APPROVAL_MIN_REVIEWS, assertManuscriptStatus, getCurrentRoundReviewers } from '#server/utils/journalWorkflow'
+import { REVIEWER_STATUS } from '#shared/constants/reviewerStatus'
 import { LATE_REVIEW_STATE, editorMayStandIn } from '#shared/constants/lateReview'
 import { notifyReviewersOfFinalDecision } from '#server/utils/manuscriptStatusNotifications'
 import { createNotification } from '#server/utils/notifications'
@@ -32,14 +33,18 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
   }
 
-  // UNDER_PEER_REVIEW only when the editor stands in for reviewers past their deadline
-  // (owner decision 2026-12-31): at least one review in, nobody still within their time.
+  // UNDER_PEER_REVIEW once the editor may decide, the same rule as approval and as the
+  // editor page shows: two completed reviews while a third is still out (owners' meeting
+  // rule; the editor may decide split reviews, 2026-12-04), or the editor standing in for
+  // reviewers past their deadline (owner decision 2026-12-31).
   const roundReviewers = await getCurrentRoundReviewers(journal.id, journal.currentReviewRound)
+  const completedReviews = roundReviewers.filter(item => item.status === REVIEWER_STATUS.REVIEWED).length
+  const editorMayDecide = completedReviews >= APPROVAL_MIN_REVIEWS || editorMayStandIn(roundReviewers)
   assertManuscriptStatus(
     journal.approvalStatus,
     [
       MANUSCRIPT_STATUS.REVIEWED, MANUSCRIPT_STATUS.READY_FOR_MANAGING_EDITOR_NOTICE,
-      ...(editorMayStandIn(roundReviewers) ? [MANUSCRIPT_STATUS.UNDER_PEER_REVIEW] : []),
+      ...(editorMayDecide ? [MANUSCRIPT_STATUS.UNDER_PEER_REVIEW] : []),
       // A corrected version after a late concern can be declined as well as approved.
       ...(journal.lateReviewState === LATE_REVIEW_STATE.WITH_AUTHOR ? [MANUSCRIPT_STATUS.IN_PROGRESS] : [])
     ],
