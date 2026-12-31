@@ -61,7 +61,7 @@ function pickFields<T extends object, K extends string>(source: T, keys: readonl
   return out as Pick<T, Extract<keyof T, K>>
 }
 
-export function sanitizeJournalForAuthor<T extends { reviewers?: unknown, changeRequests?: unknown, journalUrl?: unknown }>(journal: T) {
+export function sanitizeJournalForAuthor<T extends { reviewers?: unknown, changeRequests?: unknown, journalUrl?: unknown, lateReviewState?: unknown }>(journal: T) {
   const { journalUrl } = journal
   const rest = pickFields(journal, AUTHOR_JOURNAL_FIELDS as readonly AuthorJournalField[])
   const reviewerLabels = Array.isArray(journal.reviewers)
@@ -70,8 +70,14 @@ export function sanitizeJournalForAuthor<T extends { reviewers?: unknown, change
 
   // changeRequests entries carry the acting reviewer's raw user id (reviewer_id) —
   // strip it before this ever reaches the author it was written about.
+  // While a late reviewer concern waits for the editor (late_review_state 'pending'), the
+  // reviewers' open suggestions are the editor's to weigh, not the author's to act on yet.
+  const lateConcernPending = journal.lateReviewState === 'pending'
   const scrubbedChangeRequests = Array.isArray(journal.changeRequests)
-    ? journal.changeRequests.map((request) => {
+    ? journal.changeRequests.filter(request => !(lateConcernPending
+        && request && typeof request === 'object'
+        && (request as Record<string, unknown>).status === 'pending'
+        && (request as Record<string, unknown>).reviewer_id)).map((request) => {
         if (!request || typeof request !== 'object') {
           return request
         }

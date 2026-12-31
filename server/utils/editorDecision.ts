@@ -4,6 +4,7 @@ import { journals, users } from '#server/db/schema'
 import { sendDecisionEmail } from '#server/utils/email'
 import { APPROVAL_MIN_REVIEWS, assertManuscriptStatus } from '#server/utils/journalWorkflow'
 import { notifyReviewersOfFinalDecision } from '#server/utils/manuscriptStatusNotifications'
+import { approvalMinimumMet } from '#shared/constants/lateReview'
 import { createNotification } from '#server/utils/notifications'
 import { sendIfEmailAllowed } from '#server/utils/notificationPreferences'
 import type { getJournalById } from '#server/utils/submissions'
@@ -53,18 +54,26 @@ export async function approveManuscript(input: ApproveManuscriptInput): Promise<
   // Count only genuinely completed reviews, scoped to the CURRENT round (F-A): a
   // declined reviewer also has reviewSubmittedAt set, and a completed review from a
   // superseded round must not satisfy a fresh round's quorum.
-  const completedReviews = await db.query.reviewers.findMany({
+  const roundReviewers = await db.query.reviewers.findMany({
     where: (table, { and, eq: eqFn }) => and(
       eqFn(table.journalId, journal.id),
-      eqFn(table.roundNumber, journal.currentReviewRound),
-      eqFn(table.status, REVIEWER_STATUS.REVIEWED)
-    )
+      eqFn(table.roundNumber, journal.currentReviewRound)
+    ),
+    columns: { status: true, reviewDeadline: true }
   })
+  const completedReviews = roundReviewers.filter(item => item.status === REVIEWER_STATUS.REVIEWED).length
 
-  if (completedReviews.length < APPROVAL_MIN_REVIEWS) {
+  // Two completed reviews, or a corrected version after a late concern, or the editor
+  // standing in for reviewers past their deadline (owner decisions 2026-12-31).
+  if (!approvalMinimumMet({
+    completedReviews,
+    minimum: APPROVAL_MIN_REVIEWS,
+    lateReviewState: journal.lateReviewState,
+    reviewers: roundReviewers
+  })) {
     throw createError({
       statusCode: 409,
-      statusMessage: `At least ${APPROVAL_MIN_REVIEWS} reviews must be completed before this manuscript can be approved.`
+      statusMessage: `At least ${APPROVAL_MIN_REVIEWS} reviews must be completed before this manuscript can be approved, unless the remaining reviewers are past their deadline.`
     })
   }
 
@@ -78,6 +87,7 @@ export async function approveManuscript(input: ApproveManuscriptInput): Promise<
       editorDecisionDate: new Date(),
       approvedAt: new Date(),
       managingEditorNoticeSentAt: new Date(),
+      lateReviewState: null,
       updatedAt: new Date()
     })
     .where(eq(journals.id, journal.id))

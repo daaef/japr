@@ -6,6 +6,8 @@ import { journals } from '#server/db/schema'
 import { notifyEditorsOfReviewerSuggestions } from '#server/utils/editorNotifications'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { assertManuscriptStatus, assertReviewerStatus } from '#server/utils/journalWorkflow'
+import { isApprovedNotPublished } from '#shared/constants/lateReview'
+import { flagLateReviewConcern } from '#server/utils/lateReviewFlag'
 import { requirePermission, requireReviewer } from '#server/utils/permissions'
 import { getJournalById } from '#server/utils/submissions'
 import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
@@ -72,7 +74,11 @@ export default defineEventHandler(async (event) => {
       MANUSCRIPT_STATUS.IN_PROGRESS,
       MANUSCRIPT_STATUS.UNDER_PEER_REVIEW,
       MANUSCRIPT_STATUS.READY_FOR_MANAGING_EDITOR_NOTICE,
-      MANUSCRIPT_STATUS.REVIEWED
+      MANUSCRIPT_STATUS.REVIEWED,
+      // A reviewer still working after approval (2 of 3 accepted) may still raise
+      // concerns; they go to the editor, not the author (owner decision 2026-12-31).
+      MANUSCRIPT_STATUS.APPROVED,
+      MANUSCRIPT_STATUS.APPROVED_WITH_COMMENT
     ],
     'requesting changes'
   )
@@ -118,7 +124,11 @@ export default defineEventHandler(async (event) => {
   // The author is NOT notified here: their "changes requested" notice comes once, when
   // the editor formally requests revisions (request-revisions.post.ts). Editors instead
   // get an in-app heads-up that reviewer suggestions have landed.
-  await notifyEditorsOfReviewerSuggestions(journal.id, session.user.id)
+  if (isApprovedNotPublished(journal.approvalStatus)) {
+    await flagLateReviewConcern(journal.id)
+  } else {
+    await notifyEditorsOfReviewerSuggestions(journal.id, session.user.id)
+  }
 
   await logAdminAction(event, {
     action: 'review_change_requested',

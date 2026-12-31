@@ -1,13 +1,8 @@
-import { eq } from 'drizzle-orm'
 import { readBody } from 'h3'
 import { z } from 'zod'
-import { db } from '#server/db/client'
-import { journals, users } from '#server/db/schema'
-import { createNotification } from '#server/utils/notifications'
 import { requirePermission } from '#server/utils/permissions'
 import { getJournalById } from '#server/utils/submissions'
-import { sendDecisionEmail } from '#server/utils/email'
-import { sendIfEmailAllowed } from '#server/utils/notificationPreferences'
+import { requestRevisionsFromAuthor } from '#server/utils/revisionRequest'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { assertManuscriptStatus } from '#server/utils/journalWorkflow'
 import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
@@ -41,54 +36,9 @@ export default defineEventHandler(async (event) => {
     'requesting revisions'
   )
 
-  // Append, don't overwrite — reviewer request-change may have already added
-  // field-level entries to this same array; replacing it would destroy them (F9).
-  const existingChangeRequests = Array.isArray(journal.changeRequests) ? [...journal.changeRequests] : []
-  existingChangeRequests.push({ details: body.details, createdAt: new Date().toISOString() })
-
-  await db
-    .update(journals)
-    .set({
-      approvalStatus: MANUSCRIPT_STATUS.CHANGES_REQUESTED,
-      changeRequests: existingChangeRequests,
-      editorDecisionComment: body.details,
-      editorDecisionDate: new Date(),
-      updatedAt: new Date()
-    })
-    .where(eq(journals.id, journal.id))
-
-  // Get author details for email
-  const author = await db.query.users.findFirst({
-    where: eq(users.id, journal.userId),
-    columns: { email: true, fullname: true }
-  })
-
-  if (author) {
-    try {
-      await sendIfEmailAllowed(journal.userId, 'manuscript_status', () =>
-        sendDecisionEmail(
-          author.email,
-          author.fullname,
-          journal.title,
-          MANUSCRIPT_STATUS.CHANGES_REQUESTED,
-          body.details
-        )
-      )
-    } catch (error) {
-      console.error('Failed to send revision request email:', error)
-    }
-  }
-
-  await createNotification({
-    userId: journal.userId,
-    type: 'journal-revision-requested',
-    data: {
-      title: 'Revisions requested',
-      journalId: journal.id,
-      message: body.details,
-      action_url: `/author/submissions/${journal.id}`
-    }
-  })
+  // A normal revision request ends any earlier late-review episode: the next version goes
+  // through the usual review rules again.
+  await requestRevisionsFromAuthor(journal, body.details, { lateReviewState: null })
 
   await logAdminAction(event, {
     action: 'manuscript_revisions_requested',

@@ -41,6 +41,7 @@ export default defineEventHandler(async (event) => {
     .update(journals)
     .set({
       approvalStatus: MANUSCRIPT_STATUS.DECLINED,
+      lateReviewState: null,
       editorDecisionComment: body.reason,
       editorDecisionDate: new Date(),
       managingEditorNoticeSentAt: new Date(),

@@ -1,7 +1,8 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull, ne, or } from 'drizzle-orm'
 import { getValidatedQuery } from 'h3'
 import { journals } from '#server/db/schema'
 import { listJournalsByStatus } from '#server/utils/journalQueue'
+import { LATE_REVIEW_STATE } from '#shared/constants/lateReview'
 import { requirePermission } from '#server/utils/permissions'
 import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
 import { paginationSchema } from '#shared/validation/common'
@@ -16,6 +17,11 @@ export default defineEventHandler(async (event) => {
     query,
     [MANUSCRIPT_STATUS.APPROVED, MANUSCRIPT_STATUS.APPROVED_WITH_COMMENT],
     'createdAt',
-    eq(journals.copyEditStatus, 'ready_for_publication')
+    // A manuscript with an undecided late reviewer concern leaves the queue until the
+    // editor decides (owner decision 2026-12-31).
+    and(
+      eq(journals.copyEditStatus, 'ready_for_publication'),
+      or(isNull(journals.lateReviewState), ne(journals.lateReviewState, LATE_REVIEW_STATE.PENDING))
+    )
   )
 })

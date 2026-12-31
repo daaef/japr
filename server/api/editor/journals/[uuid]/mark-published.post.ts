@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, isNull, ne, or } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { journals } from '#server/db/schema'
 import { assertManuscriptStatus } from '#server/utils/journalWorkflow'
@@ -6,6 +6,7 @@ import { notifyAuthorOfManuscriptStatus } from '#server/utils/manuscriptStatusNo
 import { logAdminAction } from '#server/utils/adminAudit'
 import { requirePermission } from '#server/utils/permissions'
 import { getJournalById } from '#server/utils/submissions'
+import { lateReviewBlocksPublishing } from '#shared/constants/lateReview'
 import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
 
 export default defineEventHandler(async (event) => {
@@ -27,6 +28,15 @@ export default defineEventHandler(async (event) => {
     'publishing'
   )
 
+  // A reviewer raised a concern after approval: the editor decides before anything is
+  // published (owner decision 2026-12-31; late-review.post.ts).
+  if (lateReviewBlocksPublishing(journal.lateReviewState)) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'A reviewer raised a late concern about this manuscript. An editor must decide on it before it can be published.'
+    })
+  }
+
   // The copy-desk hand-off (approve-for-publication.post.ts) is what actually queues a
   // manuscript for copy desk; without this check, mark-published could publish an
   // approved manuscript that was never handed off (F12).
@@ -37,12 +47,22 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  await db.update(journals).set({
+  // The late-concern check is repeated in the write itself: a concern raised a moment ago
+  // still stops it.
+  const written = await db.update(journals).set({
     approvalStatus: MANUSCRIPT_STATUS.PUBLISHED,
     copyEditStatus: 'published',
     publishedAt: new Date(),
     updatedAt: new Date()
-  }).where(eq(journals.id, journal.id))
+  }).where(and(eq(journals.id, journal.id), or(isNull(journals.lateReviewState), ne(journals.lateReviewState, 'pending'))))
+    .returning({ id: journals.id })
+
+  if (written.length === 0) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'A reviewer raised a late concern about this manuscript. An editor must decide on it before it can be published.'
+    })
+  }
 
   await notifyAuthorOfManuscriptStatus(journal.id, MANUSCRIPT_STATUS.PUBLISHED)
 

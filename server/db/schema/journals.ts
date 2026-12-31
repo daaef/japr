@@ -90,6 +90,9 @@ export const journals = pgTable('journals', {
   approvedAt: timestamp('approved_at', { withTimezone: true }),
   publishedAt: timestamp('published_at', { withTimezone: true }),
   copyEditStatus: text('copy_edit_status'),
+  // Late review after approval: null | 'pending' (waits for the editor) | 'with_author'.
+  // See shared/constants/lateReview.ts.
+  lateReviewState: text('late_review_state'),
 
   accept: boolean('accept').notNull().default(true),
   agree: boolean('agree').notNull().default(true),

@@ -142,6 +142,8 @@ async function finalizeByReviewerConsensus(journalId: string, outcome: 'accept' 
       approvalStatus: finalStatus,
       editorDecisionComment: reason,
       editorDecisionDate: new Date(),
+      // A decision closes any earlier late-review episode (shared/constants/lateReview.ts).
+      lateReviewState: null,
       ...(outcome === 'accept' ? { approvedAt: new Date(), managingEditorNoticeSentAt: new Date() } : {}),
       updatedAt: new Date()
     })

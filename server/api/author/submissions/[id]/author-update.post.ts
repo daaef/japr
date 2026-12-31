@@ -69,7 +69,8 @@ export default defineEventHandler(async (event) => {
 
   patch.changeRequests = changeRequests
 
-  const allResolved = changeRequests.length > 0 && changeRequests.every(item => item.status === 'resolved')
+  // 'dismissed' = an editor set a late suggestion aside (late-review.post.ts); nothing to do.
+  const allResolved = changeRequests.length > 0 && changeRequests.every(item => item.status === 'resolved' || item.status === 'dismissed')
   // Only an editor's "changes requested" goes back to review automatically; the author can
   // never move the manuscript out of any other status (sign-off fix 4).
   if (allResolved && journal.approvalStatus === MANUSCRIPT_STATUS.CHANGES_REQUESTED) {

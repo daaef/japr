@@ -2,6 +2,7 @@
 import { REVIEWER_STATUS } from '#shared/constants/reviewerStatus'
 import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
 import type { ManuscriptStatus } from '#shared/constants/manuscriptStatus'
+import { LATE_REVIEW_STATE, editorMayStandIn } from '#shared/constants/lateReview'
 
 const EDITOR_STATUS_LABELS: Partial<Record<ManuscriptStatus, string>> = {
   pending: 'Pending Initial Review',
@@ -44,7 +45,17 @@ const canAssignReviewers = computed(() => can('reviewer', 'assign'))
 const canApprove = computed(() => can('journal', 'approve'))
 const canReject = computed(() => can('journal', 'reject'))
 // Sign-off fix 7 (D2): the button only works once the server's minimum is met.
-const enoughReviewsToApprove = computed(() => detailData.value.consensus.completed >= APPROVAL_MIN_REVIEWS)
+// Owner decisions 2026-12-31 (shared/constants/lateReview.ts): the editor may decide in
+// place of reviewers past their deadline, and may approve a corrected version directly.
+const editorStandsIn = computed(() => editorMayStandIn(detailData.value.reviewers))
+const isCorrectedVersion = computed(() =>
+  detailData.value.journal.lateReviewState === LATE_REVIEW_STATE.WITH_AUTHOR
+  && detailData.value.journal.approvalStatus === MANUSCRIPT_STATUS.IN_PROGRESS
+)
+const lateReviewPending = computed(() => detailData.value.journal.lateReviewState === LATE_REVIEW_STATE.PENDING)
+const enoughReviewsToApprove = computed(() =>
+  detailData.value.consensus.completed >= APPROVAL_MIN_REVIEWS || editorStandsIn.value || isCorrectedVersion.value
+)
 const canApproveForPublication = computed(() => can('journal', 'publish'))
 const canSendApprovalNotice = computed(() => can('journal', 'send_approval_notice'))
 const canSendDeclineNotice = computed(() => can('journal', 'send_decline_notice'))
@@ -110,6 +121,7 @@ const [
       createdAt: string
       updatedAt: string
       copyEditStatus: string | null
+      lateReviewState: string | null
       editorDecisionComment: string | null
       changeRequests: Array<{
         field?: string
@@ -175,6 +187,7 @@ const [
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         copyEditStatus: null,
+        lateReviewState: null,
         editorDecisionComment: null,
         changeRequests: []
       },
@@ -241,6 +254,8 @@ watchEffect(() => {
 const selectedReviewerIds = ref<string[]>([])
 const approveComment = ref('')
 const revisionDetails = ref('')
+const lateReviewDetails = ref('')
+const lateReviewNote = ref('')
 const declineReason = ref('')
 const noticeComment = ref('')
 const noticeDeclineReason = ref('')
@@ -281,11 +296,13 @@ const showReadyForNotice = computed(() => detailData.value.journal.approvalStatu
 const showReviewedActions = computed(() =>
   detailData.value.journal.approvalStatus === 'reviewed'
   || (detailData.value.journal.approvalStatus === 'under_peer_review'
-    && detailData.value.consensus.completed >= APPROVAL_MIN_REVIEWS)
+    && (detailData.value.consensus.completed >= APPROVAL_MIN_REVIEWS || editorStandsIn.value))
+  || isCorrectedVersion.value
 )
 const showPublicationAction = computed(() =>
   ['approved', 'approved_with_comment'].includes(detailData.value.journal.approvalStatus)
     && detailData.value.journal.copyEditStatus !== 'ready_for_publication'
+    && !lateReviewPending.value
 )
 const pendingExtensionRequests = computed(() =>
   detailData.value.reviewers.filter(reviewer => reviewer.deadlineExtensionRequested)
@@ -304,6 +321,7 @@ const pendingReviewerChangeRequests = computed(() =>
 // blank card when the status matches but the viewer lacks every relevant permission.
 const hasVisibleEditorialAction = computed(() =>
   showPublicationAction.value
+  || lateReviewPending.value
   || pendingExtensionRequests.value.length > 0
   || showReadyForNotice.value
   || showReviewedActions.value
@@ -394,6 +412,21 @@ function requestRevisions() {
     })
     await refreshAll()
   }, 'Revision request sent.', 'Unable to request revisions.')
+}
+
+function decideLateReview(decision: 'send_to_author' | 'keep_approved') {
+  const body = decision === 'send_to_author'
+    ? { decision, details: lateReviewDetails.value }
+    : { decision, note: lateReviewNote.value || undefined }
+  return runAction(async () => {
+    await $fetch(`/api/editor/journals/${uuid.value}/late-review`, { method: 'POST', body })
+    lateReviewDetails.value = ''
+    lateReviewNote.value = ''
+    await refreshAll()
+  }, decision === 'send_to_author'
+    ? 'The author has been asked to revise the manuscript.'
+    : 'The manuscript stays approved and can go on to publication.',
+  'We could not save your decision. Please refresh the page and try again.')
 }
 
 function declineManuscript() {
@@ -616,6 +649,68 @@ function declineManuscript() {
         </div>
 
         <div
+          v-if="lateReviewPending"
+          class="mb-5 rounded-2xl border border-warning-200 bg-warning-50 p-4"
+        >
+          <h5 class="mb-2 text-sm font-semibold text-highlighted">
+            Late review waiting for your decision
+          </h5>
+          <p class="mb-3 text-sm text-muted">
+            A reviewer raised a concern after this manuscript was approved. Read their review and
+            suggestions below, then decide. The manuscript will not be published until you do.
+          </p>
+          <UFormField v-if="canRequestRevisions" label="What the author should change">
+            <UTextarea v-model="lateReviewDetails" :rows="4" class="mb-3 w-full" />
+          </UFormField>
+          <div class="mb-4 flex flex-wrap gap-2">
+            <PermissionGatedAction
+              :allowed="canRequestRevisions"
+              tooltip="You don't have permission to request revisions."
+              color="warning"
+              class="rounded-full"
+              :disabled="actionLoading || lateReviewDetails.trim().length < 10"
+              @click="decideLateReview('send_to_author')"
+            >
+              Send to the author for revision
+            </PermissionGatedAction>
+          </div>
+          <UFormField v-if="canApprove" label="Note for the record (optional)">
+            <UTextarea v-model="lateReviewNote" :rows="2" class="mb-3 w-full" />
+          </UFormField>
+          <PermissionGatedAction
+            :allowed="canApprove"
+            tooltip="You don't have permission to approve manuscripts."
+            color="neutral"
+            variant="outline"
+            class="rounded-full"
+            :disabled="actionLoading"
+            @click="decideLateReview('keep_approved')"
+          >
+            Keep approved
+          </PermissionGatedAction>
+        </div>
+
+        <UAlert
+          v-if="isCorrectedVersion"
+          color="info"
+          variant="subtle"
+          icon="i-lucide-file-check"
+          class="mb-5"
+          title="Corrected version received"
+          description="The author revised this manuscript after a late review. You can approve it directly; the earlier reviews still count."
+        />
+
+        <UAlert
+          v-else-if="editorStandsIn && detailData.consensus.completed < APPROVAL_MIN_REVIEWS && showReviewedActions"
+          color="info"
+          variant="subtle"
+          icon="i-lucide-clock-alert"
+          class="mb-5"
+          title="Reviewers past their deadline"
+          description="The remaining reviewers have not finished in time. You may decide in their place, based on the reviews already in."
+        />
+
+        <div
           v-if="showPublicationAction"
           class="mb-5 rounded-2xl border border-success-100 bg-success-50 p-4"
         >
@@ -742,7 +837,7 @@ function declineManuscript() {
             </PermissionGatedAction>
             <p v-if="canApprove && !enoughReviewsToApprove" class="mt-2 text-sm text-muted">
               Approval opens once at least {{ APPROVAL_MIN_REVIEWS }} reviews are completed
-              ({{ detailData.consensus.completed }} so far).
+              ({{ detailData.consensus.completed }} so far), or once the remaining reviewers are past their deadline.
             </p>
           </div>
 

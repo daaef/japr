@@ -5,6 +5,8 @@ import { reviewers } from '#server/db/schema'
 import { notifyEditorsAllReviewsComplete } from '#server/utils/editorNotifications'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { assertReviewerStatus, syncJournalReviewStatus } from '#server/utils/journalWorkflow'
+import { lateReviewRaisesConcern } from '#shared/constants/lateReview'
+import { flagLateReviewConcern } from '#server/utils/lateReviewFlag'
 import { requirePermission, requireReviewer } from '#server/utils/permissions'
 import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
 import { REVIEWER_STATUS } from '#shared/constants/reviewerStatus'
@@ -64,6 +66,20 @@ export default defineEventHandler(async (event) => {
 
   const allComplete = journalReviewers.every(item => item.id === reviewer.id ? true : item.status === REVIEWER_STATUS.REVIEWED)
   const approvalStatus = await syncJournalReviewStatus(reviewer.journalId)
+
+  // Submitted after the manuscript was already approved (2 of 3 accepted) and not an
+  // accept: the editor must decide before publication (owner decision 2026-12-31).
+  // Only a reviewer of the version that was approved counts; a reviewer left over from an
+  // earlier round must not lock a newer, already-approved version.
+  if (lateReviewRaisesConcern(approvalStatus, body.recommendation)) {
+    const journalRow = await db.query.journals.findFirst({
+      where: (table, { eq }) => eq(table.id, reviewer.journalId),
+      columns: { currentReviewRound: true }
+    })
+    if (journalRow?.currentReviewRound === reviewer.roundNumber) {
+      await flagLateReviewConcern(reviewer.journalId)
+    }
+  }
 
   if (allComplete || approvalStatus === MANUSCRIPT_STATUS.READY_FOR_MANAGING_EDITOR_NOTICE) {
     await notifyEditorsAllReviewsComplete(reviewer.journalId)

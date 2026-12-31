@@ -2,6 +2,7 @@ import { readBody } from 'h3'
 import { z } from 'zod'
 import { approveManuscript } from '#server/utils/editorDecision'
 import { logAdminAction } from '#server/utils/adminAudit'
+import { LATE_REVIEW_STATE } from '#shared/constants/lateReview'
 import { requirePermission } from '#server/utils/permissions'
 import { getJournalById } from '#server/utils/submissions'
 import { MANUSCRIPT_STATUS } from '#shared/constants/manuscriptStatus'
@@ -35,7 +36,12 @@ export default defineEventHandler(async (event) => {
     // UNDER_PEER_REVIEW: owners' meeting rule — two completed reviews are enough for the
     // editor to decide, even while a third reviewer is still out (the 2-review minimum is
     // enforced in approveManuscript).
-    allowedStatuses: [MANUSCRIPT_STATUS.UNDER_PEER_REVIEW, MANUSCRIPT_STATUS.REVIEWED, MANUSCRIPT_STATUS.READY_FOR_MANAGING_EDITOR_NOTICE],
+    // IN_PROGRESS only for a corrected version after a late reviewer concern: the author
+    // has resubmitted and the editor approves it directly (owner decision 2026-12-31).
+    allowedStatuses: [
+      MANUSCRIPT_STATUS.UNDER_PEER_REVIEW, MANUSCRIPT_STATUS.REVIEWED, MANUSCRIPT_STATUS.READY_FOR_MANAGING_EDITOR_NOTICE,
+      ...(journal.lateReviewState === LATE_REVIEW_STATE.WITH_AUTHOR ? [MANUSCRIPT_STATUS.IN_PROGRESS] : [])
+    ],
     action: 'approving for publication',
     defaultComment: 'Manuscript approved.'
   })

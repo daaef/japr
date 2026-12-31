@@ -128,3 +128,19 @@ test('reviewer view carries no author account id (blind review)', () => {
   const projected = projectJournalForViewer(buildJournal(), 'reviewer', 'me') as Record<string, unknown>
   assert.equal('userId' in projected, false)
 })
+
+test('author does not see a late reviewer suggestion while the editor decides', () => {
+  const journal = {
+    ...buildJournal(),
+    lateReviewState: 'pending',
+    changeRequests: [
+      { field: 'title', reviewer_id: 'r3', status: 'pending' },
+      { field: 'abstract', reviewer_id: 'r1', status: 'resolved' },
+      { details: 'Editor note', createdAt: '2026-12-31' }
+    ]
+  }
+  const owner = projectJournalForViewer(journal, 'owner') as { changeRequests: Array<Record<string, unknown>> }
+  assert.deepEqual(owner.changeRequests.map(item => item.field ?? item.details), ['abstract', 'Editor note'])
+  const afterDecision = projectJournalForViewer({ ...journal, lateReviewState: 'with_author' }, 'owner') as { changeRequests: unknown[] }
+  assert.equal(afterDecision.changeRequests.length, 3)
+})

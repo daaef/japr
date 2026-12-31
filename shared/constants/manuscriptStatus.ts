@@ -81,6 +81,9 @@ export const ALLOWED_MANUSCRIPT_TRANSITIONS: Record<ManuscriptStatus, Manuscript
     // syncJournalReviewStatus already produces this; the table just didn't allow it (F11).
     MANUSCRIPT_STATUS.REVIEWED,
     MANUSCRIPT_STATUS.CHANGES_REQUESTED
+    // Deliberately no APPROVED here: the automatic 2-of-3 check reads this table, and a
+    // corrected version after a late concern must be approved by an editor. approve.post.ts
+    // allows in-progress itself, only while late_review_state is 'with_author'.
   ],
   [MANUSCRIPT_STATUS.UNDER_PEER_REVIEW]: [
     // The only accepted reviewer withdrew before finishing: back to waiting for reviewers.
@@ -115,11 +118,15 @@ export const ALLOWED_MANUSCRIPT_TRANSITIONS: Record<ManuscriptStatus, Manuscript
     MANUSCRIPT_STATUS.IN_PROGRESS,
     MANUSCRIPT_STATUS.UNDER_PEER_REVIEW
   ],
+  // CHANGES_REQUESTED: the editor sends a late reviewer's concern to the author before
+  // publication (owner decision 2026-12-31; server/api/editor/journals/[uuid]/late-review.post.ts).
   [MANUSCRIPT_STATUS.APPROVED]: [
-    MANUSCRIPT_STATUS.PUBLISHED
+    MANUSCRIPT_STATUS.PUBLISHED,
+    MANUSCRIPT_STATUS.CHANGES_REQUESTED
   ],
   [MANUSCRIPT_STATUS.APPROVED_WITH_COMMENT]: [
-    MANUSCRIPT_STATUS.PUBLISHED
+    MANUSCRIPT_STATUS.PUBLISHED,
+    MANUSCRIPT_STATUS.CHANGES_REQUESTED
   ],
   [MANUSCRIPT_STATUS.PUBLISHED]: [],
   [MANUSCRIPT_STATUS.DECLINED]: [],

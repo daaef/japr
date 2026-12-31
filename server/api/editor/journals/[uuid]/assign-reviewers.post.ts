@@ -192,6 +192,9 @@ export default defineEventHandler(async (event) => {
       .update(journals)
       .set({
         reviewers: roundReviewers.map(reviewer => ({ userId: reviewer.userId, fullname: reviewer.fullname })),
+        // Assigning reviewers means the editor wants a full review of this version, so a
+        // corrected version no longer skips the two-review minimum (late review, 2026-12-31).
+        lateReviewState: null,
         updatedAt: new Date()
       })
       .where(eq(journals.id, journal.id))
