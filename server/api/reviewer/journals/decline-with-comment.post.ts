@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { readBody } from 'h3'
+import { readValidatedBody } from 'h3'
 import { z } from 'zod'
 import { db } from '#server/db/client'
 import { reviewers } from '#server/db/schema'
@@ -17,11 +17,11 @@ const bodySchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const session = await requireReviewer(event)
-  const body = bodySchema.parse(await readBody(event))
+  const body = await readValidatedBody(event, payload => bodySchema.parse(payload))
 
   const journal = await getJournalById(body.journalId)
   if (!journal) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   // Current round only: a reviewer acting on this manuscript acts on the draft under
@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!reviewer) {
-    throw createError({ statusCode: 403, statusMessage: 'You are not assigned as a reviewer for this journal.' })
+    throw createError({ statusCode: 403, statusMessage: 'You are not a reviewer on this manuscript.' })
   }
 
   // Idempotent (F-C): re-submitting a decline reason is a no-op, not an error or a

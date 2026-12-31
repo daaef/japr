@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm'
-import { readBody } from 'h3'
+import { readValidatedBody } from 'h3'
 import { z } from 'zod'
 import { db } from '#server/db/client'
 import { userInterests } from '#server/db/schema'
@@ -11,7 +11,7 @@ const bodySchema = z.object({
 
 export default defineEventHandler(async (event) => {
   const session = await requireAuthor(event)
-  const body = bodySchema.parse(await readBody(event))
+  const body = await readValidatedBody(event, payload => bodySchema.parse(payload))
 
   const existing = await db.query.userInterests.findMany({
     where: (table, { eq }) => eq(table.userId, session.user.id)

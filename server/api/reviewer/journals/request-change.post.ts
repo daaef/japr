@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { readBody } from 'h3'
+import { readValidatedBody } from 'h3'
 import { z } from 'zod'
 import { db } from '#server/db/client'
 import { journals } from '#server/db/schema'
@@ -41,11 +41,11 @@ const bodySchema = z.object({
 export default defineEventHandler(async (event) => {
   const session = await requireReviewer(event)
   await requirePermission(event, 'review', 'feedback')
-  const body = bodySchema.parse(await readBody(event))
+  const body = await readValidatedBody(event, payload => bodySchema.parse(payload))
 
   const journal = await getJournalById(body.journalId)
   if (!journal) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   // Previously unguarded: any authenticated reviewer-role user could force any
@@ -60,7 +60,7 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!reviewer) {
-    throw createError({ statusCode: 403, statusMessage: 'You are not assigned as a reviewer for this journal.' })
+    throw createError({ statusCode: 403, statusMessage: 'You are not a reviewer on this manuscript.' })
   }
 
   // F-F: the only guard here was "an assignment row exists" — a reviewer who already

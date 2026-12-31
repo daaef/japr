@@ -4,7 +4,7 @@ import { useForm } from 'vee-validate'
 import { z } from 'zod'
 import { JOURNAL_LICENSE_OPTIONS } from '#shared/constants/journalLicenses'
 import { AUTHOR_ROLES } from '#shared/constants/roles'
-import { extractApiErrorMessage } from '~/utils/extractApiErrorMessage'
+import { extractApiErrorMessage, extractApiErrorMessages } from '~/utils/extractApiErrorMessage'
 import { journalCreateSchema } from '#shared/validation/journals'
 
 definePageMeta({
@@ -314,32 +314,12 @@ function declineReviewPolicy() {
 }
 
 function describeValidationError(error: unknown): string | null {
-  const fetchError = error as { data?: { statusMessage?: string, data?: { name?: string, message?: string } } }
+  const fetchError = error as { data?: { statusMessage?: string, data?: { name?: string } } }
   if (fetchError.data?.statusMessage !== 'Validation Error' || fetchError.data?.data?.name !== 'ZodError') {
     return null
   }
-
-  try {
-    const issues: unknown = JSON.parse(fetchError.data.data.message ?? '[]')
-    if (!Array.isArray(issues) || issues.length === 0) {
-      return null
-    }
-
-    // Only trust entries that actually look like a Zod issue (string `message`) — a
-    // shape we didn't anticipate should fall back to the generic error, not render
-    // "value: undefined" to the user.
-    const messages = issues
-      .filter((issue): issue is { path?: unknown, message: string } =>
-        typeof issue === 'object' && issue !== null && typeof (issue as { message?: unknown }).message === 'string')
-      .map((issue) => {
-        const path = Array.isArray(issue.path) ? issue.path.join('.') : 'value'
-        return `${path}: ${issue.message}`
-      })
-
-    return messages.length > 0 ? messages.join('; ') : null
-  } catch {
-    return null
-  }
+  // Same plain wording as every other form (app/utils/extractApiErrorMessage.ts).
+  return extractApiErrorMessages(error, 'Some of the information isn\'t complete or valid. Please check the form and try again.').join(' ')
 }
 
 const createSubmission = handleSubmit(async (values) => {

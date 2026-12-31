@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     .returning()
 
   if (!updated.length) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   return { ok: true }

@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm'
-import { readBody } from 'h3'
+import { readValidatedBody } from 'h3'
 import { z } from 'zod'
 import { db } from '#server/db/client'
 import { journals, users } from '#server/db/schema'
@@ -22,7 +22,7 @@ const bodySchema = z.object({
 export default defineEventHandler(async (event) => {
   await requirePermission(event, 'journal', 'reject')
   const uuid = getRouterParam(event, 'uuid')
-  const body = bodySchema.parse(await readBody(event))
+  const body = await readValidatedBody(event, payload => bodySchema.parse(payload))
 
   if (!uuid) {
     throw createError({ statusCode: 400, statusMessage: 'Missing journal id.' })
@@ -30,7 +30,7 @@ export default defineEventHandler(async (event) => {
 
   const journal = await getJournalById(uuid)
   if (!journal) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   // UNDER_PEER_REVIEW once the editor may decide, the same rule as approval and as the
@@ -40,6 +40,13 @@ export default defineEventHandler(async (event) => {
   const roundReviewers = await getCurrentRoundReviewers(journal.id, journal.currentReviewRound)
   const completedReviews = roundReviewers.filter(item => item.status === REVIEWER_STATUS.REVIEWED).length
   const editorMayDecide = completedReviews >= APPROVAL_MIN_REVIEWS || editorMayStandIn(roundReviewers)
+  if (journal.approvalStatus === MANUSCRIPT_STATUS.UNDER_PEER_REVIEW && !editorMayDecide) {
+    // Say what has to happen first, as approval does (editorDecision.ts).
+    throw createError({
+      statusCode: 409,
+      statusMessage: `At least ${APPROVAL_MIN_REVIEWS} reviews must be completed before this manuscript can be declined, unless the remaining reviewers are past their deadline.`
+    })
+  }
   assertManuscriptStatus(
     journal.approvalStatus,
     [

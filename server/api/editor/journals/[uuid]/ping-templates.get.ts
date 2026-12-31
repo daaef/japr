@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
 
   const journal = await getJournalById(uuid)
   if (!journal) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   const status = journal.approvalStatus as ManuscriptStatus

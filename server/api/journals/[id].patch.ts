@@ -8,7 +8,7 @@ import { resolveJournalViewerRole } from '#server/utils/journal-viewer-role'
 import { checkUserPermission } from '#server/utils/permissions'
 import { isAfricanCountry } from '#server/utils/geography'
 import { requireSession } from '#server/utils/session'
-import { MANUSCRIPT_STATUS, TERMINAL_MANUSCRIPT_STATUSES } from '#shared/constants/manuscriptStatus'
+import { MANUSCRIPT_STATUS, MANUSCRIPT_STATUS_LABELS, TERMINAL_MANUSCRIPT_STATUSES, isManuscriptStatus } from '#shared/constants/manuscriptStatus'
 import { journalCreateSchema } from '#shared/validation/journals'
 
 export default defineEventHandler(async (event) => {
@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!journal) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   const isOwner = journal.userId === session.user.id
@@ -62,7 +62,7 @@ export default defineEventHandler(async (event) => {
   if ((TERMINAL_MANUSCRIPT_STATUSES as readonly string[]).includes(journal.approvalStatus)) {
     throw createError({
       statusCode: 409,
-      statusMessage: `This manuscript is ${journal.approvalStatus} and can no longer be edited.`
+      statusMessage: `This manuscript is at the "${isManuscriptStatus(journal.approvalStatus) ? MANUSCRIPT_STATUS_LABELS[journal.approvalStatus] : 'final'}" stage and can no longer be edited. Please contact the editorial office if something needs correcting.`
     })
   }
 

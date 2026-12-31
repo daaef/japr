@@ -16,7 +16,7 @@ export default defineEventHandler(async (event) => {
   })
 
   if (!journal) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   await db.delete(journalLikes).where(and(

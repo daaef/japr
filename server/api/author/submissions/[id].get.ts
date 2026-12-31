@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const details = await getAuthorSubmissionDetails(id)
 
   if (!details || details.journal.userId !== session.user.id) {
-    throw createError({ statusCode: 404, statusMessage: 'Submission not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this submission.' })
   }
 
   return details

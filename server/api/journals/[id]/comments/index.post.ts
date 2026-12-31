@@ -19,13 +19,13 @@ export default defineEventHandler(async (event) => {
   const journal = await findJournalByParam(id)
 
   if (!journal || !journal.isActive) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   const viewerRole = await resolveJournalViewerRole(event, journal)
 
   if (viewerRole === 'public' && !isPubliclyVisibleJournal(journal)) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   const inserted = await db.insert(journalComments).values({

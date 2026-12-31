@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { isJournalUuid } from '#server/utils/journal-resolve'
 import { getRouterParam } from 'h3'
 import { db } from '#server/db/client'
 import { reviewers } from '#server/db/schema'
@@ -35,6 +36,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Missing journal or version id.' })
   }
 
+  // An address that isn't a valid id can't match a manuscript or version; stop it before
+  // the database refuses it with a server error.
+  if (!isJournalUuid(uuid) || !isJournalUuid(versionId)) {
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this version of the manuscript.' })
+  }
+
   const [journal, version] = await Promise.all([
     getJournalById(uuid),
     db.query.manuscriptVersions.findFirst({
@@ -46,7 +53,7 @@ export default defineEventHandler(async (event) => {
   ])
 
   if (!journal) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   if (!version) {

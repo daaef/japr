@@ -14,7 +14,7 @@ async function loadJournalAndRoleNames(userId: string, journalId: string) {
   })
 
   if (!journal) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   const roles = await getUserRoles(userId)

@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   const details = await getJournalDetails(uuid)
 
   if (!details) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   // Derived, read-only decision aids for the managing editor. `consensus.suggestion`

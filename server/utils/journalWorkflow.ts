@@ -1,4 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm'
+import { manuscriptStageRefusal, reviewStageRefusal } from '#shared/constants/statusMessages'
 import { db } from '#server/db/client'
 import { adminAuditLogs, journals, roles, userRoles, users } from '#server/db/schema'
 import { getAuditRiskLevel } from '#server/utils/adminAuditCore'
@@ -294,7 +295,7 @@ export async function syncJournalReviewStatus(journalId: string): Promise<Manusc
   // returned that straight to the client as `approvalStatus`. Every caller resolves the
   // journal before calling, so a miss here is a genuine fault, not a state.
   if (!journal) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   // Never let a late reviewer action overwrite an editor/terminal decision.
@@ -355,7 +356,7 @@ export function assertManuscriptStatus(
   if (!isManuscriptStatus(currentStatus) || !allowed.includes(currentStatus)) {
     throw createError({
       statusCode: 400,
-      statusMessage: `Manuscript must be ${allowed.join(' or ')} before ${action}. Current status: ${currentStatus}.`
+      statusMessage: manuscriptStageRefusal(currentStatus, action)
     })
   }
 }
@@ -369,7 +370,7 @@ export function assertReviewerStatus(
   if (!isReviewerStatus(currentStatus) || !allowed.includes(currentStatus)) {
     throw createError({
       statusCode: 409,
-      statusMessage: `Review must be ${allowed.join(' or ')} before ${action}. Current status: ${currentStatus}.`
+      statusMessage: reviewStageRefusal(currentStatus, action)
     })
   }
 }

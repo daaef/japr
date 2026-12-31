@@ -1,4 +1,5 @@
 import { db } from '#server/db/client'
+import { isJournalUuid } from '#server/utils/journal-resolve'
 import { splitReviewerRounds } from '#server/utils/journalWorkflow'
 
 interface AuthorReviewerSource {
@@ -113,6 +114,9 @@ export function sanitizeVersionWithContentForAuthor<T extends { journalUrl?: unk
 }
 
 export async function getJournalById(id: string) {
+  // A manuscript address that isn't a valid id can't match anything; answering "not found"
+  // here stops it reaching the database, which refused it with a server error.
+  if (!isJournalUuid(id)) return undefined
   return db.query.journals.findFirst({
     where: (table, { eq }) => eq(table.id, id)
   })

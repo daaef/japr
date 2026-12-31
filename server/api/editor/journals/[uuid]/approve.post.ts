@@ -1,4 +1,4 @@
-import { readBody } from 'h3'
+import { readValidatedBody } from 'h3'
 import { z } from 'zod'
 import { approveManuscript } from '#server/utils/editorDecision'
 import { logAdminAction } from '#server/utils/adminAudit'
@@ -14,7 +14,7 @@ const bodySchema = z.object({
 export default defineEventHandler(async (event) => {
   const session = await requirePermission(event, 'journal', 'approve')
   const uuid = getRouterParam(event, 'uuid')
-  const body = bodySchema.parse(await readBody(event))
+  const body = await readValidatedBody(event, payload => bodySchema.parse(payload))
 
   if (!uuid) {
     throw createError({ statusCode: 400, statusMessage: 'Missing journal id.' })
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
 
   const journal = await getJournalById(uuid)
   if (!journal) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   // This endpoint additionally accepts REVIEWED as a starting status (a manuscript where

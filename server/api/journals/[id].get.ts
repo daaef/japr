@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   const journal = await findJournalByParam(param)
 
   if (!journal || !journal.isActive) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   const viewerRole = await resolveJournalViewerRole(event, journal)
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
   // only reachable by its owner, an assigned reviewer, or an editor — everyone else 404s,
   // same as if it didn't exist, rather than leaking its existence/status.
   if (viewerRole === 'public' && !isPubliclyVisibleJournal(journal)) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   const viewer = await getCurrentUserContext(event)

@@ -1,5 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm'
-import { readBody } from 'h3'
+import { readValidatedBody } from 'h3'
 import { z } from 'zod'
 import { db } from '#server/db/client'
 import { journals } from '#server/db/schema'
@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   // Editors only, before anything else is read; the exact permission depends on the choice.
   await requirePermission(event, 'journal', 'read_queue')
   const uuid = getRouterParam(event, 'uuid')
-  const body = bodySchema.parse(await readBody(event))
+  const body = await readValidatedBody(event, payload => bodySchema.parse(payload))
 
   // Sending back is a revision request; keeping it approved is an approval decision.
   await requirePermission(event, 'journal', body.decision === 'send_to_author' ? 'request_revisions' : 'approve')

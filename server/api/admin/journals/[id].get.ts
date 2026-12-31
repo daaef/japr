@@ -22,7 +22,7 @@ export default defineEventHandler(async (event) => {
   const details = await getJournalDetails(id)
 
   if (!details) {
-    throw createError({ statusCode: 404, statusMessage: 'Journal not found.' })
+    throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
 
   // Drop server-only columns and denormalized reviewer arrays before sending anything
