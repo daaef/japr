@@ -21,16 +21,26 @@ const { defineField, handleSubmit, errors } = useForm({
 const [password, passwordAttrs] = defineField('password')
 
 const errorMessage = ref('')
+const linkExpired = ref(false)
 const loading = ref(false)
+
+// The sign-in system answers with a short code; say what it means and what to do next.
+function describeResetError(code: string | undefined): string {
+  if (code === 'PASSWORD_TOO_SHORT') return 'This password is too short. Please choose a longer one.'
+  if (code === 'PASSWORD_TOO_LONG') return 'This password is too long. Please choose a shorter one.'
+  linkExpired.value = true
+  return 'This link has expired or has already been used. Please ask for a new one below.'
+}
 
 const resetPassword = handleSubmit(async (values) => {
   if (!token.value) {
-    await navigateTo('/auth/forgot-password')
+    await navigateTo({ path: '/auth/forgot-password', query: { link: 'incomplete' } })
     return
   }
 
   loading.value = true
   errorMessage.value = ''
+  linkExpired.value = false
 
   try {
     const { error } = await authClient.resetPassword({
@@ -39,13 +49,13 @@ const resetPassword = handleSubmit(async (values) => {
     })
 
     if (error) {
-      errorMessage.value = error.message || 'Unable to reset your password.'
+      errorMessage.value = describeResetError(error.code)
       return
     }
 
     await navigateTo('/auth/success-reset')
   } catch (error) {
-    errorMessage.value = extractApiErrorMessage(error, 'Unable to reset your password.')
+    errorMessage.value = extractApiErrorMessage(error, 'We could not save your password. Please try again, or contact the editorial office.')
   } finally {
     loading.value = false
   }
@@ -53,7 +63,7 @@ const resetPassword = handleSubmit(async (values) => {
 
 onMounted(() => {
   if (!token.value) {
-    navigateTo('/auth/forgot-password', { replace: true })
+    navigateTo({ path: '/auth/forgot-password', query: { link: 'incomplete' } }, { replace: true })
   }
 })
 </script>
@@ -68,10 +78,10 @@ onMounted(() => {
           alt="JAPR"
         >
         <h2 class="mt-7 font-serif text-[26px] leading-tight font-semibold text-highlighted">
-          Set a new password
+          Choose your password
         </h2>
         <p class="mt-2 text-sm text-muted">
-          Choose a strong password for your account.
+          You will sign in with your email address and this password.
         </p>
 
         <form
@@ -100,6 +110,15 @@ onMounted(() => {
             icon="i-lucide-circle-alert"
             :title="errorMessage"
           />
+          <UButton
+            v-if="linkExpired"
+            to="/auth/forgot-password"
+            color="neutral"
+            variant="outline"
+            block
+          >
+            Send me a new link
+          </UButton>
 
           <UButton
             type="submit"
@@ -108,7 +127,7 @@ onMounted(() => {
             block
             :loading="loading"
           >
-            {{ loading ? 'Updating...' : 'Update password' }}
+            {{ loading ? 'Saving...' : 'Save password' }}
           </UButton>
         </form>
       </div>

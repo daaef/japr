@@ -14,7 +14,7 @@ definePageMeta({
         alt="JAPR"
       >
       <h1 class="mt-7 font-serif text-[26px] leading-tight font-semibold text-highlighted">
-        Password updated
+        Password saved
       </h1>
 
       <UAlert
@@ -22,11 +22,11 @@ definePageMeta({
         variant="subtle"
         icon="i-lucide-circle-check"
         class="mt-6 text-left"
-        description="Your password has been changed. You can now sign in with your new password."
+        description="Your password is saved. Sign in with your email address and this password to reach your dashboard."
       />
 
       <UButton
-        to="/auth/login"
+        :to="{ path: '/auth/login', query: { password: 'saved' } }"
         color="primary"
         size="lg"
         class="mt-8"

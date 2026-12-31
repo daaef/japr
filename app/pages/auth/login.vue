@@ -27,6 +27,7 @@ const errorMessage = ref('')
 const loading = ref(false)
 
 const activated = computed(() => route.query.activated === '1')
+const passwordSaved = computed(() => route.query.password === 'saved')
 
 async function redirectToActivation(email: string) {
   try {
@@ -140,6 +141,15 @@ const submit = handleSubmit(async (values) => {
           icon="i-lucide-circle-check"
           class="mt-4"
           title="Account activated. You can sign in now."
+        />
+
+        <UAlert
+          v-if="passwordSaved"
+          color="success"
+          variant="subtle"
+          icon="i-lucide-circle-check"
+          class="mt-4"
+          title="Your password is saved. Sign in with your email address and new password."
         />
 
         <form

@@ -17,6 +17,9 @@ const { defineField, handleSubmit, errors } = useForm({
 
 const [email, emailAttrs] = defineField('email')
 
+const route = useRoute()
+// Arrived from a password link that was cut short (e.g. split across lines in an email).
+const linkIncomplete = computed(() => route.query.link === 'incomplete')
 const errorMessage = ref('')
 const loading = ref(false)
 
@@ -62,6 +65,15 @@ const submit = handleSubmit(async (values) => {
         <p class="mt-2 text-sm text-muted">
           Enter your email and we'll send you a reset link.
         </p>
+
+        <UAlert
+          v-if="linkIncomplete"
+          color="info"
+          variant="subtle"
+          icon="i-lucide-link"
+          class="mt-4"
+          title="That password link was incomplete. Enter your email address and we'll send you a new one."
+        />
 
         <form
           class="mt-6 space-y-6"
