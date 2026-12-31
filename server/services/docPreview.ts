@@ -2,6 +2,7 @@ import { exec } from 'node:child_process'
 import { promisify } from 'node:util'
 import { extname } from 'node:path'
 import mammoth from 'mammoth'
+import sanitizeHtml from 'sanitize-html'
 
 // Text we put into the preview page (manuscript title, viewer email) is escaped so it
 // can never become HTML or a script (security fix, 2026-12-29).
@@ -120,6 +121,9 @@ export function wrapHtmlDocument(html: string, title: string): string {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <!-- Load nothing from outside this document: only embedded pictures and the page's own
+       styling (security fix, 2026-12-31). Scripts are already blocked by the sandboxed frame. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(title)}</title>
   <style>
@@ -145,14 +149,59 @@ export function wrapHtmlDocument(html: string, title: string): string {
 </html>`
 }
 
+// Allow-list cleaning for the Word preview (security fix, 2026-12-31). Only ordinary
+// manuscript formatting is kept; every other tag, attribute and link is dropped. The old
+// version removed a list of known-bad things, which is easy to slip past. Pictures are kept
+// only when embedded in the file itself (data: addresses), so opening a preview never makes
+// the reader's browser contact another website (which could reveal a reviewer to an author).
+const PREVIEW_ALLOWED_TAGS = [
+  'p', 'br', 'hr', 'div', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'small', 'blockquote', 'pre', 'code',
+  'ul', 'ol', 'li', 'dl', 'dt', 'dd',
+  'table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+  'figure', 'figcaption', 'img', 'a'
+]
+
+const EMBEDDED_IMAGE = /^data:image\/(png|jpe?g|gif|webp|bmp|tiff?|x-emf|x-wmf);base64,[a-z0-9+/=\s]+$/i
+
 export function sanitizePreviewHtml(html: string) {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-    .replace(/<(iframe|object|embed|link|meta|base)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<(iframe|object|embed|link|meta|base)\b[^>]*\/?>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*(".*?"|'.*?'|[^\s>]+)/gi, '')
-    .replace(/\s(href|src)\s*=\s*("javascript:[^"]*"|'javascript:[^']*'|javascript:[^\s>]+)/gi, '')
+  return sanitizeHtml(html, {
+    allowedTags: PREVIEW_ALLOWED_TAGS,
+    allowedAttributes: {
+      // `id` lets footnote links jump to their note inside the preview.
+      '*': ['id'],
+      a: ['href'],
+      img: ['src', 'alt'],
+      td: ['colspan', 'rowspan'],
+      th: ['colspan', 'rowspan', 'scope'],
+      col: ['span'],
+      colgroup: ['span'],
+      ol: ['start', 'type']
+    },
+    allowedSchemes: [],
+    allowedSchemesByTag: { img: ['data'] },
+    allowProtocolRelative: false,
+    disallowedTagsMode: 'discard',
+    transformTags: {
+      // Links may only jump within the document (footnotes); any other address is removed.
+      a: (tagName, attribs) => {
+        const kept: sanitizeHtml.Attributes = {}
+        if (attribs.href?.startsWith('#')) kept.href = attribs.href
+        if (attribs.id) kept.id = attribs.id
+        return { tagName, attribs: kept }
+      },
+      img: (tagName, attribs) => {
+        const kept: sanitizeHtml.Attributes = {}
+        if (attribs.src && EMBEDDED_IMAGE.test(attribs.src)) {
+          kept.src = attribs.src
+          if (attribs.alt) kept.alt = attribs.alt
+        }
+        return { tagName, attribs: kept }
+      }
+    },
+    // A picture whose address was removed shows nothing useful.
+    exclusiveFilter: frame => frame.tag === 'img' && !frame.attribs.src
+  })
 }
 
 /**
