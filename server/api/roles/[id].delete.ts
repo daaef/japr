@@ -3,6 +3,7 @@ import { db } from '#server/db/client'
 import { roles } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { requireAdmin } from '#server/utils/permissions'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
@@ -11,6 +12,7 @@ export default defineEventHandler(async (event) => {
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing role id.' })
   }
+  notFoundUnlessUuid(id, 'Role not found.')
 
   const existing = await db.query.roles.findFirst({
     where: (table, { eq }) => eq(table.id, id)

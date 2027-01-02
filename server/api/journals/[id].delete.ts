@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { journals } from '#server/db/schema'
 import { requirePermission } from '#server/utils/permissions'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   await requirePermission(event, 'journal', 'manage')
@@ -10,6 +11,7 @@ export default defineEventHandler(async (event) => {
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing journal id.' })
   }
+  notFoundUnlessUuid(id, 'We could not find this manuscript.')
 
   const updated = await db
     .update(journals)

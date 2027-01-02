@@ -5,6 +5,7 @@ import { users } from '#server/db/schema'
 import { getUserRoles, requireSession } from '#server/utils/session'
 import { isEditorRole } from '#server/utils/permissions'
 import { defaultNotificationPreferences, notificationPreferencesSchema } from '#shared/validation/notifications'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   const session = await requireSession(event)
@@ -23,6 +24,7 @@ export default defineEventHandler(async (event) => {
   if (!isSelf && !isAdmin) {
     throw createError({ statusCode: 403, statusMessage: 'Forbidden.' })
   }
+  notFoundUnlessUuid(id, 'User not found.')
 
   const preferences = {
     ...body,

@@ -8,6 +8,7 @@ import { findJournalByParam } from '#server/utils/journal-resolve'
 import { getCurrentUserContext } from '#server/utils/session'
 import { isPubliclyVisibleJournal } from '#server/utils/journal-visibility'
 import { hasEditorRole } from '#shared/constants/roles'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 function buildDownloadFilename(title: string, storageKey: string) {
   const extension = extname(storageKey) || ''
@@ -28,21 +29,22 @@ export default defineEventHandler(async (event) => {
   if (!param || !versionId) {
     throw createError({ statusCode: 400, statusMessage: 'Missing journal or version id.' })
   }
+  notFoundUnlessUuid(versionId, 'Download not available for this version.')
 
-  const [journal, version] = await Promise.all([
-    findJournalByParam(param),
-    db.query.manuscriptVersions.findFirst({
-      where: (table, { and: andFn, eq: eqFn }) => andFn(
-        eqFn(table.id, versionId),
-        eqFn(table.journalId, param)
-      ),
-      columns: { title: true, journalUrl: true }
-    })
-  ])
+  const journal = await findJournalByParam(param)
 
   if (!journal) {
     throw createError({ statusCode: 404, statusMessage: 'We could not find this manuscript.' })
   }
+
+  // Look the version up by the manuscript's own id: the address may hold its web-address name instead.
+  const version = await db.query.manuscriptVersions.findFirst({
+    where: (table, { and: andFn, eq: eqFn }) => andFn(
+      eqFn(table.id, versionId),
+      eqFn(table.journalId, journal.id)
+    ),
+    columns: { title: true, journalUrl: true }
+  })
 
   if (!version || !version.journalUrl) {
     throw createError({ statusCode: 404, statusMessage: 'Download not available for this version.' })

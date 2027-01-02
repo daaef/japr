@@ -6,6 +6,7 @@ import { logAdminAction } from '#server/utils/adminAudit'
 import { requirePermission } from '#server/utils/permissions'
 import { assertAdminRule, assertKeepsAnAdmin } from '#server/utils/adminGuard'
 import { userUpdateSchema } from '#shared/validation/users'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   const session = await requirePermission(event, 'user', 'update')
@@ -15,6 +16,7 @@ export default defineEventHandler(async (event) => {
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing user id.' })
   }
+  notFoundUnlessUuid(id, 'User not found.')
   await assertAdminRule(event, session.user.id, { targetUserId: id })
   if (body.isActive === false) await assertKeepsAnAdmin(id)
 

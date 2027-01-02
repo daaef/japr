@@ -80,3 +80,4 @@ Each phase folder below has `problem.md` / `plan.md` / `solution.md` (pre-implem
 | plain-error-messages | 20261231 | done (deployed) | Errors read as plain sentences: validated form data (400 not 500), stage refusals with labels, "not found" for malformed addresses, one shared screen helper |
 | set-password-messages | 20261231 | done (deployed) | Set-password screens say what happened and what to do next: welcome link, expired/incomplete links, sign-in notice |
 | word-preview-cleaner | 20261231 | deployed 2027-01-01 | Word preview: allow-list cleaner + "load nothing from outside" rule, protecting reviewers from tracking pictures |
+| bad-address-errors | 20270102 | done (not deployed) | A broken id in an address answers "not found" instead of a server error (34 routes); version download by web-address name works |

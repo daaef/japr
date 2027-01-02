@@ -5,6 +5,7 @@ import { rolePermissions } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { requireAdmin } from '#server/utils/permissions'
 import { rolePermissionAssignSchema } from '#shared/validation/roles'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)
@@ -13,6 +14,11 @@ export default defineEventHandler(async (event) => {
 
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing role id.' })
+  }
+  notFoundUnlessUuid(id, 'Role not found.')
+  const role = await db.query.roles.findFirst({ where: (table, { eq }) => eq(table.id, id), columns: { id: true } })
+  if (!role) {
+    throw createError({ statusCode: 404, statusMessage: 'Role not found.' })
   }
 
   const desired = new Set(body.permissionIds)

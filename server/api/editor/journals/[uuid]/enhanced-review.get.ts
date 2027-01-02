@@ -2,6 +2,7 @@ import { getRouterParam } from 'h3'
 import { db } from '#server/db/client'
 import { splitReviewerRounds } from '#server/utils/journalWorkflow'
 import { requirePermission } from '#server/utils/permissions'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   await requirePermission(event, 'journal', 'read_queue')
@@ -10,6 +11,7 @@ export default defineEventHandler(async (event) => {
   if (!uuid) {
     throw createError({ statusCode: 400, statusMessage: 'Missing journal id.' })
   }
+  notFoundUnlessUuid(uuid, 'We could not find this manuscript.')
 
   const journal = await db.query.journals.findFirst({
     where: (table, { eq }) => eq(table.id, uuid),

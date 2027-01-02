@@ -15,6 +15,7 @@ import { isEditorRole, isReviewerRole } from '#server/utils/permissions'
 import { userSettingsSchema } from '#shared/validation/users'
 
 import type { z } from 'zod'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 
 
@@ -108,8 +109,6 @@ export default defineEventHandler(async (event) => {
 
   }
 
-
-
   if (session.user.id !== id && !session.appUser) {
 
     throw createError({ statusCode: 403, statusMessage: 'Forbidden.' })
@@ -133,6 +132,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 403, statusMessage: 'Forbidden.' })
 
   }
+
+  notFoundUnlessUuid(id, 'User not found.')
 
 
 

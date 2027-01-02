@@ -5,6 +5,7 @@ import { userRoles } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { requirePermission } from '#server/utils/permissions'
 import { assertAdminRule } from '#server/utils/adminGuard'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 const bodySchema = z.object({
   roleId: z.string().uuid()
@@ -17,6 +18,11 @@ export default defineEventHandler(async (event) => {
 
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing user id.' })
+  }
+  notFoundUnlessUuid(id, 'User not found.')
+  const target = await db.query.users.findFirst({ where: (table, { eq }) => eq(table.id, id), columns: { id: true } })
+  if (!target) {
+    throw createError({ statusCode: 404, statusMessage: 'User not found.' })
   }
   await assertAdminRule(event, session.user.id, { targetUserId: id, roleIds: [body.roleId] })
 

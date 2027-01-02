@@ -6,6 +6,7 @@ import { logAdminAction } from '#server/utils/adminAudit'
 import { requirePermission } from '#server/utils/permissions'
 import { slugify } from '#server/utils/slug'
 import { subCategoryUpdateSchema } from '#shared/validation/categories'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   await requirePermission(event, 'category', 'manage')
@@ -15,6 +16,7 @@ export default defineEventHandler(async (event) => {
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing subcategory id.' })
   }
+  notFoundUnlessUuid(id, 'Sub-category not found.')
 
   const existing = await db.query.subCategories.findFirst({
     where: (table, { eq }) => eq(table.id, id)

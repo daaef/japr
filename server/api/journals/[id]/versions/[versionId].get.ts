@@ -3,6 +3,7 @@ import { db } from '#server/db/client'
 import { requireSession } from '#server/utils/session'
 import { assertVersionAccess, seesVersionInternals } from '#server/services/versions'
 import { sanitizeVersionWithContentForAuthor } from '#server/utils/submissions'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   const session = await requireSession(event)
@@ -12,6 +13,8 @@ export default defineEventHandler(async (event) => {
   if (!journalId || !versionId) {
     throw createError({ statusCode: 400, statusMessage: 'Missing journal or version id.' })
   }
+  notFoundUnlessUuid(journalId, 'We could not find this manuscript.')
+  notFoundUnlessUuid(versionId, 'Version not found.')
 
   await assertVersionAccess(session.user.id, journalId)
 

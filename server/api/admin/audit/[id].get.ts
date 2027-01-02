@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { adminAuditLogs, users } from '#server/db/schema'
 import { requirePermission } from '#server/utils/permissions'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   await requirePermission(event, 'audit', 'read')
@@ -10,6 +11,7 @@ export default defineEventHandler(async (event) => {
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing audit id.' })
   }
+  notFoundUnlessUuid(id, 'Audit log not found.')
 
   const [log] = await db
     .select({

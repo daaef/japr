@@ -4,6 +4,7 @@ import { userRoles } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { requirePermission } from '#server/utils/permissions'
 import { assertAdminRule, assertKeepsAnAdmin } from '#server/utils/adminGuard'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   const session = await requirePermission(event, 'user', 'update')
@@ -13,6 +14,8 @@ export default defineEventHandler(async (event) => {
   if (!id || !roleId) {
     throw createError({ statusCode: 400, statusMessage: 'Missing user or role id.' })
   }
+  notFoundUnlessUuid(id, 'User not found.')
+  notFoundUnlessUuid(roleId, 'Role not found.')
   await assertAdminRule(event, session.user.id, { targetUserId: id, roleIds: [roleId] })
   const removedRole = await db.query.roles.findFirst({ where: (table, { eq }) => eq(table.id, roleId), columns: { name: true } })
   if (removedRole?.name === 'admin') await assertKeepsAnAdmin(id)

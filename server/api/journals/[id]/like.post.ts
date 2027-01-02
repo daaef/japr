@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { journalDislikes, journalLikes } from '#server/db/schema'
 import { requireSession } from '#server/utils/session'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   const session = await requireSession(event)
@@ -10,6 +11,7 @@ export default defineEventHandler(async (event) => {
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing journal id.' })
   }
+  notFoundUnlessUuid(id, 'We could not find this manuscript.')
 
   const journal = await db.query.journals.findFirst({
     where: (table, { eq }) => eq(table.id, id)

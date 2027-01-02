@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '#server/db/client'
 import { roles, userRoles } from '#server/db/schema'
 import { requirePermission } from '#server/utils/permissions'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   await requirePermission(event, 'user', 'update')
@@ -10,6 +11,7 @@ export default defineEventHandler(async (event) => {
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing user id.' })
   }
+  notFoundUnlessUuid(id, 'User not found.')
 
   const user = await db.query.users.findFirst({
     where: (table, { eq }) => eq(table.id, id),

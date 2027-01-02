@@ -10,6 +10,7 @@ import { isAfricanCountry } from '#server/utils/geography'
 import { requireSession } from '#server/utils/session'
 import { MANUSCRIPT_STATUS, MANUSCRIPT_STATUS_LABELS, TERMINAL_MANUSCRIPT_STATUSES, isManuscriptStatus } from '#shared/constants/manuscriptStatus'
 import { journalCreateSchema } from '#shared/validation/journals'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   const session = await requireSession(event)
@@ -19,6 +20,7 @@ export default defineEventHandler(async (event) => {
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing journal id.' })
   }
+  notFoundUnlessUuid(id, 'We could not find this manuscript.')
 
   if (body.country !== undefined && !(await isAfricanCountry(body.country))) {
     throw createError({

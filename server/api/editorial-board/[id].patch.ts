@@ -5,6 +5,7 @@ import { editorialBoardMembers } from '#server/db/schema'
 import { logAdminAction } from '#server/utils/adminAudit'
 import { requirePermission } from '#server/utils/permissions'
 import { editorialBoardMemberUpdateSchema } from '#shared/validation/editorialBoard'
+import { notFoundUnlessUuid } from '#server/utils/ids'
 
 export default defineEventHandler(async (event) => {
   await requirePermission(event, 'editorial_board', 'manage')
@@ -14,6 +15,7 @@ export default defineEventHandler(async (event) => {
   if (!id) {
     throw createError({ statusCode: 400, statusMessage: 'Missing editorial board member id.' })
   }
+  notFoundUnlessUuid(id, 'Editorial board member not found.')
 
   const existing = await db.query.editorialBoardMembers.findFirst({
     where: (table, { eq: eqFn }) => eqFn(table.id, id)
